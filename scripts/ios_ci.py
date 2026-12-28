@@ -212,7 +212,7 @@ def release_notes(version, toolchain, native_lock, environment):
     require(re.fullmatch(r"[0-9a-fA-F]{40}", environment["GITHUB_SHA"]), "Expected the full source commit SHA")
     require(environment.get("VERIFY_ANALYSIS") == "success", "Static analysis did not pass")
     require(environment.get("VERIFY_SCRIPTS") == "success", "Script/configuration contracts did not pass")
-    require("Flutter 3.44.2" in toolchain and "Xcode 26.3" in toolchain, "Missing pinned toolchain provenance")
+    require("Flutter 3.44.2" in toolchain and "Xcode 27.2" in toolchain, "Missing pinned toolchain provenance")
     server = environment.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
     run = f"{server}/{environment['GITHUB_REPOSITORY']}/actions/runs/{environment['GITHUB_RUN_ID']}"
     body = [f"# kira {version} — iOS 未签名构建", "", f"- 源码 SHA：`{environment['GITHUB_SHA']}`",

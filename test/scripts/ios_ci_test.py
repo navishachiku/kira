@@ -104,7 +104,7 @@ class IosCiTest(unittest.TestCase):
 
     def test_notes_keep_note_as_text_and_record_passed_tests(self):
         environment = self.environment()
-        notes = ci.release_notes("1.7.7+656", "Flutter 3.44.2\nXcode 26.3\nCocoaPods 1.16.2",
+        notes = ci.release_notes("1.7.7+656", "Flutter 3.44.2\nXcode 27.2\nCocoaPods 1.16.2",
                                  "Native lock generated; OrderedSet (6.0.3)", environment)
         for text in (environment["NOTE"], "https://github.com/test/repo/actions/runs/123",
                      "未签名", "不能直接安装", "重签"):
@@ -119,7 +119,7 @@ class IosCiTest(unittest.TestCase):
                     environment = self.environment()
                     environment[key] = status
                     with self.assertRaises(ValueError):
-                        ci.release_notes("1.7.7+656", "Flutter 3.44.2 Xcode 26.3", "lock", environment)
+                        ci.release_notes("1.7.7+656", "Flutter 3.44.2 Xcode 27.2", "lock", environment)
 
     def test_native_lock_first_generation_records_ordered_set_without_guessing(self):
         lock = self.root / "Podfile.lock"
@@ -394,8 +394,8 @@ class IosWorkflowTest(unittest.TestCase):
         self.assertEqual(self.jobs["build-ios"]["outputs"]["artifact-id"], "${{ steps.upload-ipa.outputs.artifact-id }}")
 
     def test_pinned_tools_locked_pubdeps_and_production_target(self):
-        self.assertEqual(self.jobs["build-ios"]["runs-on"], "macos-15")
-        self.assertEqual(self.jobs["build-ios"]["env"]["DEVELOPER_DIR"], "/Applications/Xcode_26.3.app/Contents/Developer")
+        self.assertEqual(self.jobs["build-ios"]["runs-on"], "xcode-27")
+        self.assertEqual(self.jobs["build-ios"]["env"]["DEVELOPER_DIR"], "/Applications/Xcode_27.2.app/Contents/Developer")
         for job in ("verify", "build-ios"):
             self.assertTrue(any(step.get("uses") == "./.github/actions/setup-flutter" for step in self.jobs[job]["steps"]))
         action = (support.ROOT / ".github/actions/setup-flutter/action.yml").read_text(encoding="utf-8")
