@@ -220,6 +220,23 @@ class PackageIosTest(unittest.TestCase):
         self.write()
         self.expect_invalid("Unknown/truncated CodeDirectory version")
 
+    def test_icons_compiled_only_into_asset_catalog(self):
+        for catalog, valid in ((b"AppIcon\0AppIcon-1\0", True), (b"AppIcon-1\0", False), (b"AppIcon\0", False)):
+            with self.subTest(catalog=catalog):
+                entries = copy.deepcopy(self.entries)
+                info = plistlib.loads(entries["Info.plist"][1])
+                for key in ("CFBundleIcons", "CFBundleIcons~ipad"):
+                    del info[key]["CFBundlePrimaryIcon"]["CFBundleIconFiles"]
+                    del info[key]["CFBundleAlternateIcons"]["AppIcon-1"]["CFBundleIconFiles"]
+                entries["Info.plist"] = (entries["Info.plist"][0], plistlib.dumps(info))
+                entries["Assets.car"] = (entries["Assets.car"][0], catalog)
+                self.write(entries)
+                if valid:
+                    package.inspect_ipa(self.ipa, self.version)
+                else:
+                    with self.assertRaises(ValueError):
+                        package.inspect_ipa(self.ipa, self.version)
+
     def test_missing_aot_resources_and_debug_assets(self):
         for name in ("Frameworks/App.framework/App", "Frameworks/Flutter.framework/Flutter",
                      "Frameworks/App.framework/flutter_assets/AssetManifest.bin", "Assets.car",

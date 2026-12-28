@@ -457,6 +457,12 @@ def validate_bundle(bundle, version):
                 f"Missing alternate icon declaration: {key}")
         for icon in (primary, alternate):
             files = icon.get("CFBundleIconFiles")
+            if files is None:
+                # Xcode 27 may compile an icon into Assets.car only; iOS 15+ resolves it by CFBundleIconName.
+                name = icon["CFBundleIconName"]
+                require(re.search(re.escape(name.encode()) + rb"(?!-\d)", bundle.read("Assets.car")),
+                        f"Icon {name} has neither loose files nor an Assets.car entry: {key}")
+                continue
             require(isinstance(files, list) and files and all(isinstance(item, str) and item for item in files),
                     f"Missing compiled icon file names: {key}")
             for icon_file in files:
