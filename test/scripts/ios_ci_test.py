@@ -27,10 +27,10 @@ class IosCiTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
 
     def create_config(self):
-        files = {".flutter-version": "3.44.2\n", "integration_test/ios_startup_test.dart": "test entry\n",
+        files = {".flutter-version": "3.44.9\n", "integration_test/ios_startup_test.dart": "test entry\n",
                  "pubspec.yaml": "dev_dependencies:\n  integration_test:\n    sdk: flutter\nflutter:\n  config:\n    enable-swift-package-manager: false\n",
-                 "ios/Podfile": "platform :ios, '14.0'\nflutter_install_all_ios_pods\n",
-                 "ios/Runner.xcodeproj/project.pbxproj": "IPHONEOS_DEPLOYMENT_TARGET = 14.0;\n"
+                 "ios/Podfile": "platform :ios, '15.0'\nflutter_install_all_ios_pods\n",
+                 "ios/Runner.xcodeproj/project.pbxproj": "IPHONEOS_DEPLOYMENT_TARGET = 15.0;\n"
                  "PRODUCT_BUNDLE_IDENTIFIER = io.github.caolib.kira;\n"
                  "PRODUCT_BUNDLE_IDENTIFIER = io.github.caolib.kira.RunnerTests;\n"
                  "PrivacyInfo.xcprivacy\nDebug.xcconfig\nRelease.xcconfig\nProfile.xcconfig\n",
@@ -63,8 +63,8 @@ class IosCiTest(unittest.TestCase):
         ci.check_config(self.root)  # CI validates resources; does not invent reason-code semantics.
 
     def test_configuration_requires_pin_pods_profile_and_startup(self):
-        for path, content, message in ((".flutter-version", "3.41.0", "Flutter 3.44.2"),
-                                       ("ios/Podfile", "platform :ios, '13.0'", "iOS 14.0"),
+        for path, content, message in ((".flutter-version", "3.41.0", "Flutter 3.44.9"),
+                                       ("ios/Podfile", "platform :ios, '14.0'", "iOS 15.0"),
                                        ("ios/Flutter/Profile.xcconfig", '#include "Generated.xcconfig"', "Profile")):
             with self.subTest(path=path):
                 self.create_config()
@@ -104,7 +104,7 @@ class IosCiTest(unittest.TestCase):
 
     def test_notes_keep_note_as_text_and_record_passed_tests(self):
         environment = self.environment()
-        notes = ci.release_notes("1.7.7+656", "Flutter 3.44.2\nXcode 27.2\nCocoaPods 1.16.2",
+        notes = ci.release_notes("1.7.7+656", "Flutter 3.44.9\nXcode 27.2\nCocoaPods 1.16.2",
                                  "Native lock generated; OrderedSet (6.0.3)", environment)
         for text in (environment["NOTE"], "https://github.com/test/repo/actions/runs/123",
                      "未签名", "不能直接安装", "重签"):
@@ -119,7 +119,7 @@ class IosCiTest(unittest.TestCase):
                     environment = self.environment()
                     environment[key] = status
                     with self.assertRaises(ValueError):
-                        ci.release_notes("1.7.7+656", "Flutter 3.44.2 Xcode 27.2", "lock", environment)
+                        ci.release_notes("1.7.7+656", "Flutter 3.44.9 Xcode 27.2", "lock", environment)
 
     def test_native_lock_first_generation_records_ordered_set_without_guessing(self):
         lock = self.root / "Podfile.lock"

@@ -28,7 +28,7 @@ SIMULATOR_LIST_RETRY_DELAY = 5
 
 
 def run_versioned_flutter_test(command, log_path, timeout, pubspec="pubspec.yaml"):
-    # Flutter 3.44.2 TestCommand has no --build-name/--build-number options.
+    # Flutter 3.44.9 TestCommand has no --build-name/--build-number options.
     # Normalize only this CI invocation's source version, then restore the exact original bytes.
     pubspec = Path(pubspec)
     original = pubspec.read_bytes()

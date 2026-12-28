@@ -81,7 +81,7 @@ jobs:
       - name: Enforce the iOS Flutter pin
         run: |
           set -euo pipefail
-          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.2"
+          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.9"
 
       - name: Set up Flutter and locked dependencies
         uses: ./.github/actions/setup-flutter
@@ -177,7 +177,7 @@ jobs:
           fi
           XCODE_VERSION=$(xcodebuild -version)
           [[ "$XCODE_VERSION" == $'Xcode 27.2\n'* ]]
-          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.2"
+          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.9"
           IPHONEOS_SDK=$(xcrun --sdk iphoneos --show-sdk-version)
           {
             printf 'Runner: xcode-27\n'
@@ -252,7 +252,7 @@ jobs:
           if git ls-files --error-unmatch ios/Podfile.lock > /dev/null 2>&1; then
             git diff --exit-code -- ios/Podfile.lock
           fi
-          # Flutter 3.44.2 skips IPA export with --no-codesign. Package Payload ourselves below.
+          # Flutter 3.44.9 skips IPA export with --no-codesign. Package Payload ourselves below.
 
       - name: Seal IPA with metadata and verify extracted device payload
         id: package

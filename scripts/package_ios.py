@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 
 
 BUNDLE_ID = "io.github.caolib.kira"
-MINIMUM_OS = (14, 0, 0)
+MINIMUM_OS = (15, 0, 0)
 VERSION_PATTERN = r"(?P<name>[0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z.-]+)?\+(?P<build>[0-9]+)"
 IPA_PATTERN = re.compile(rf"kira-(?P<version>{VERSION_PATTERN})-ios-unsigned\.ipa")
 CPU_TYPE_ARM64 = 0x0100000C
@@ -394,7 +394,7 @@ def validate_bundle(bundle, version):
     require(info.get("CFBundlePackageType") == "APPL", "Runner is not an application bundle")
     require(info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"], "Runner is not an iPhoneOS device bundle")
     minimum = os_version(info.get("MinimumOSVersion"))
-    require(minimum == MINIMUM_OS, "Runner minimum iOS version must be 14.0")
+    require(minimum == MINIMUM_OS, "Runner minimum iOS version must be 15.0")
     executable = info.get("CFBundleExecutable")
     require(isinstance(executable, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", executable),
             "Invalid main executable name")
@@ -473,7 +473,7 @@ def validate_bundle(bundle, version):
     privacy = read_plist(bundle, "PrivacyInfo.xcprivacy")
     require(privacy.get("NSPrivacyTracking", False) is False and isinstance(privacy.get("NSPrivacyAccessedAPITypes"), list),
             "Invalid application privacy manifest")
-    return {"version": version, "bundle_id": BUNDLE_ID, "minimum_ios": "14.0",
+    return {"version": version, "bundle_id": BUNDLE_ID, "minimum_ios": "15.0",
             "architecture": "device arm64", "signing": "unsigned", "main_signature": main_signature,
             "macho_binaries": binary_count}
 
