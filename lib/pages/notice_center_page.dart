@@ -17,6 +17,7 @@ import '../utils/remote_notice_service.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/setting_search_target.dart';
@@ -241,8 +242,9 @@ class _NoticeCenterPageState extends State<NoticeCenterPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(AppLocalizations.of(context)!.noticeCenterTitle),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             tooltip: AppLocalizations.of(context)!.noticeSettingsTooltip,
             onPressed: _openNoticeSettings,
@@ -265,7 +267,7 @@ class _NoticeCenterPageState extends State<NoticeCenterPage> {
                   )
                 : const Icon(Icons.refresh_rounded),
           ),
-        ],
+        ]),
       ),
       body: _buildBody(),
     );

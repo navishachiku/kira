@@ -34,6 +34,7 @@ import 'utils/app_update.dart';
 import 'utils/display_mode_preference.dart';
 import 'utils/download_foreground_controller.dart';
 import 'utils/download_manager.dart';
+import 'utils/duo_display.dart';
 import 'utils/font_manager.dart';
 import 'utils/kira_links.dart';
 import 'utils/network_proxy.dart';
@@ -43,6 +44,7 @@ import 'utils/update_package_cache.dart';
 import 'widgets/app_sheet.dart';
 import 'widgets/backup_recovery_app.dart';
 import 'widgets/chapter_list_action_style.dart';
+import 'widgets/duo_display_scope.dart';
 import 'widgets/startup_failure_app.dart';
 import 'widgets/windows_update_prompt.dart';
 
@@ -396,6 +398,7 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
       InAppInstaller.instance.confirmWindowsInstall = _confirmWindowsInstall;
     }
     _user.addListener(_onChanged);
+    DuoDisplayService.instance.start();
     WidgetsBinding.instance.addObserver(this);
     // 先尝试自动同步最近配置变化，再启动定时备份，避免旧设备抢先上传覆盖远端最新备份。
     _backupAutoSync = ref.read(backupAutoSyncProvider);
@@ -743,7 +746,10 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
         disableAnimations:
             mediaQuery.disableAnimations || _user.theme.reduceMotion,
       ),
-      child: child ?? const SizedBox.shrink(),
+      child: DuoDisplayRoot(
+        display: DuoDisplayService.instance.display,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 

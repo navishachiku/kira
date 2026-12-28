@@ -24,6 +24,7 @@ import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/bookmark_group_header.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/epub_cover.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/novel_widgets.dart';
@@ -528,13 +529,9 @@ class NovelBookmarksPageState extends ConsumerState<NovelBookmarksPage>
               ),
               sliver: twoColumn
                   ? SliverToBoxAdapter(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: bookmarkColumn(leftColumn)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: bookmarkColumn(rightColumn)),
-                        ],
+                      child: FoldAwareColumns(
+                        left: bookmarkColumn(leftColumn),
+                        right: bookmarkColumn(rightColumn),
                       ),
                     )
                   : SliverList.builder(

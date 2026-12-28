@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_spacing.dart';
+import 'duo_display_scope.dart';
 
 /// A centered error state with icon, message, and retry button.
 ///
@@ -29,7 +30,7 @@ class ErrorRetryView extends StatelessWidget {
     final resolvedMessage = message ?? l10n.loadingFailed;
     final resolvedRetryLabel = retryLabel ?? l10n.retryButton;
 
-    return Center(
+    return FoldAwareCenter(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

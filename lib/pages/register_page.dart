@@ -10,6 +10,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../utils/app_logger.dart';
 import '../utils/network_error.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/login_node_status.dart';
 
 class RegisterPrefill {
@@ -174,7 +175,10 @@ class _RegisterPageState extends State<RegisterPage> {
     final hp = (screenWidth - contentWidth) / 2;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileRegisterHotMangaAccountButton)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.profileRegisterHotMangaAccountButton),
+      ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(hp + 24, 24, hp + 24, 24),
         child: Column(

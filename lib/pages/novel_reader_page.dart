@@ -38,6 +38,7 @@ import '../utils/reader_system_ui.dart';
 import '../utils/reading_stats.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/reader_status_overlay.dart';
 import 'novel_reader/novel_chapter_slider_track_shape.dart';
@@ -218,6 +219,7 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
   /// MediaQuery.padding 随之变化；正文用它作列表内容层的固定 inset
   /// （viewport 本身全屏恒定），避免触发 anchor restoration。
   EdgeInsets? _systemPadding;
+  Size _duoViewSize = Size.zero;
 
   bool _disposed = false;
   bool _offline = false;
@@ -270,11 +272,16 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _statsRoute = ModalRoute.of(context);
+    final duoViewSize = DuoDisplayScope.of(context).viewSize;
     if (_systemPadding == null) {
       _systemPadding = MediaQuery.paddingOf(context);
       // 先保存常规系统栏 inset，再同步首次进入的沉浸模式。
       _syncSystemUi();
+    } else if (duoViewSize != Size.zero && duoViewSize != _duoViewSize) {
+      // iPhone Duo 折叠或旋转后系统占用的边会变，旧快照不再适用。
+      _systemPadding = MediaQuery.paddingOf(context);
     }
+    _duoViewSize = duoViewSize;
   }
 
   Future<void> _loadBookmarks() async {

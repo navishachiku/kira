@@ -18,6 +18,7 @@ import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
 import '../widgets/bookmark_group_header.dart';
 import '../widgets/cover_image.dart';
+import '../widgets/duo_display_scope.dart';
 import 'novel_bookmarks_page.dart';
 
 /// 本地书签按漫画/轻小说分开管理，清空只影响当前类型。
@@ -81,8 +82,9 @@ class _BookmarksPageState extends State<BookmarksPage>
     final hp = ScreenLayout.horizontalPadding(MediaQuery.sizeOf(context).width);
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(l10n.bookmarksTitle),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (canClear)
             IconButton(
               key: const ValueKey('bookmarks_clear_current_type'),
@@ -96,7 +98,7 @@ class _BookmarksPageState extends State<BookmarksPage>
                 }
               },
             ),
-        ],
+        ]),
         bottom: showNovel
             ? TabBar(
                 controller: _tabs,
@@ -616,13 +618,9 @@ class _ComicBookmarksPageState extends State<_ComicBookmarksPage>
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(hp, 8, hp, 24),
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: bookmarkColumn(leftColumn)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: bookmarkColumn(rightColumn)),
-                        ],
+                      FoldAwareColumns(
+                        left: bookmarkColumn(leftColumn),
+                        right: bookmarkColumn(rightColumn),
                       ),
                       swipeHint(),
                     ],

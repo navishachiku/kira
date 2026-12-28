@@ -24,9 +24,10 @@ import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/chapter_list_action_style.dart';
 import '../widgets/comic_info_chips.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/local_content_list_page.dart';
 import 'comic_detail_page.dart'
-    show comicDetailUsesTwoPane, comicDetailInfoPaneWidth, chapterTileExtent;
+    show comicDetailUsesTwoPane, comicDetailInfoPaneWidthOf, chapterTileExtent;
 
 class LocalComicsPage extends StatefulWidget {
   final bool embedded;
@@ -913,7 +914,7 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
 
     final Widget bodyContent;
     if (isWide) {
-      final leftWidth = comicDetailInfoPaneWidth(size);
+      final leftWidth = comicDetailInfoPaneWidthOf(context);
       bodyContent = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -921,11 +922,7 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
             width: leftWidth,
             child: CustomScrollView(slivers: infoSlivers),
           ),
-          VerticalDivider(
-            width: 1,
-            thickness: 1,
-            color: cs.outlineVariant.withValues(alpha: 0.6),
-          ),
+          const TwoPaneDivider(),
           Expanded(child: CustomScrollView(slivers: chapterSlivers)),
         ],
       );
@@ -937,12 +934,13 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _selectionMode
               ? l10n.selectedCount(_selectedChapterIds.length, l10n.chapterUnit)
               : comic.name,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (!_selectionMode)
             IconButton(
               onPressed: () => context.pushNamed(
@@ -987,7 +985,7 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
               tooltip: l10n.cancelButton,
             ),
           ],
-        ],
+        ]),
       ),
       body: Stack(
         children: [

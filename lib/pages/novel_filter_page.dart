@@ -13,6 +13,7 @@ import '../routing/app_router.dart';
 import '../theme/app_spacing.dart';
 import '../utils/screen_layout.dart';
 import '../widgets/back_to_top_button.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/filter_chip_row.dart'
     show FilterChipOption, FilterChipRow, InlineRetryNotice;
@@ -131,6 +132,7 @@ class _NovelFilterPageState extends ConsumerState<NovelFilterPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           '$title · $label',
           maxLines: 1,

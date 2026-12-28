@@ -20,7 +20,7 @@ extension _NovelDetailBodyPart on _NovelDetailPageState {
       );
     }
 
-    final leftWidth = comicDetailInfoPaneWidth(size);
+    final leftWidth = comicDetailInfoPaneWidthOf(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -37,11 +37,7 @@ extension _NovelDetailBodyPart on _NovelDetailPageState {
             ),
           ),
         ),
-        VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: cs.outlineVariant.withValues(alpha: 0.6),
-        ),
+        const TwoPaneDivider(),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,

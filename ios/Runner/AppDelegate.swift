@@ -20,6 +20,9 @@ import flutter_foreground_task
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "KiraEpubSource") {
       EpubSourceChannel.register(registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "KiraDuoDisplay") {
+      DuoDisplayChannel.register(registrar)
+    }
     let channel = FlutterMethodChannel(
       name: "io.github.caolib.kira/app_icon",
       binaryMessenger: messenger

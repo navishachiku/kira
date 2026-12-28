@@ -19,6 +19,7 @@ import '../utils/copy_signature.dart';
 import '../utils/network_error.dart';
 import '../utils/toast.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/login_node_status.dart';
 import '../widgets/setting_tile_group.dart';
 import 'register_page.dart' show RegisterPrefill;
@@ -530,16 +531,17 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           widget.copyOnly ? l10n.copyAccountLoginTitle : l10n.profileLoginTitle,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             tooltip: l10n.profileTokenLoginEntry,
             onPressed: _loading ? null : _showTokenLoginDialog,
             icon: const Icon(Icons.key),
           ),
-        ],
+        ]),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(hp + 24, 24, hp + 24, 24),

@@ -8,10 +8,19 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
         NovelTtsBar.reservedHeightFor(context);
   }
 
+  /// 正文避让：书本姿态下正文只排在折痕左侧，文字不压折痕。
+  EdgeInsets _readingPadding() {
+    final base = _systemPadding ?? EdgeInsets.zero;
+    final fold = DuoDisplayScope.of(context).verticalFold;
+    return fold == null
+        ? base
+        : base.copyWith(right: MediaQuery.sizeOf(context).width - fold.left);
+  }
+
   /// 翻页模式正文内边距：在系统安全区基础上避开状态组件与听书状态栏。
   /// 不随工具栏显隐变化，避免呼出/收起工具栏时触发重分页。
   EdgeInsets _pagedContentPadding() {
-    final base = _systemPadding ?? EdgeInsets.zero;
+    final base = _readingPadding();
     final statusEnabled = _statusSettings.statusOverlay;
     final statusTop =
         statusEnabled && _statusSettings.statusOverlayPosition < 3;
@@ -329,7 +338,7 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
       chapterStart: chapterStart,
       settings: _settings,
       fontFamily: _contentFontFamily,
-      contentPadding: _systemPadding ?? EdgeInsets.zero,
+      contentPadding: _readingPadding(),
       palette: palette,
       target: _target,
       jumpRevision: _jumpRevision,

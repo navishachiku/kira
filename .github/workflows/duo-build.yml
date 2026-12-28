@@ -17,3 +17,71 @@ jobs:
       note: "iPhone Duo 分支构建"
     secrets:
       COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  duo-screenshots:
+    name: iPhone Duo simulator screenshots
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Set up Flutter and locked dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build the simulator capture app
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --debug --no-pub --target integration_test/duo_capture_app.dart
+          test -d build/ios/iphonesimulator/Runner.app
+
+      # simctl 没有折叠命令；固定到审阅过的提交（v0.4.1）。
+      - name: Boot an iPhone Duo simulator
+        uses: artemnovichkov/hinge@ca8e26191a085807999f11224f4a858e8791bcac
+
+      - name: Capture every pose
+        timeout-minutes: 20
+        run: scripts/duo_capture.sh build/ios/iphonesimulator/Runner.app artifacts/duo
+
+      - name: Collect simulator diagnostics
+        if: ${{ failure() }}
+        run: |
+          mkdir -p artifacts/duo
+          xcrun simctl spawn "$HINGE_DEVICE" log show --last 10m --style compact \
+            --predicate 'process == "Runner"' | tail -n 300 | tee artifacts/duo/runner.log
+
+      - name: Print thumbnails into the job log
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p "$RUNNER_TEMP/thumbs"
+          for png in artifacts/duo/*.png; do
+            name=$(basename "$png" .png)
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$png" --out "$RUNNER_TEMP/thumbs/$name.jpg" > /dev/null
+            printf 'DUO_SHOT %s %s\n' "$name" "$(base64 < "$RUNNER_TEMP/thumbs/$name.jpg" | tr -d '\n')"
+          done
+
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: iphone-duo-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/duo/
+          retention-days: 30
+          if-no-files-found: warn

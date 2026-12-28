@@ -52,6 +52,8 @@ Do **not** "fix" this by giving `MainActivity` a LAUNCHER intent-filter: that ad
 
 - 正式版手动续发仍从不可变标签构建应用；仅从 workflow 提交单独读取 `scripts/ios_simulator.py`，不覆盖应用快照。产物附带应用与模拟器脚本各自的提交 SHA，启动烟测照常执行。
 - Flutter 以 `.flutter-version` 为准；独立 Actions 使用 `xcode-27` Runner 与 Xcode 27.2（iOS 27.2 SDK，iPhone Duo 适配所需）。Windows 只能跑 Dart/Widget 与脚本测试，不能代替 Xcode 编译或 iPhone 验收。
+- `ios/Runner/DuoDisplayChannel.swift` 使用 iOS 27.1 SDK 的铰链与保留区 API，编译需 Xcode 27.1 或更新版本；运行时用 `#available` 判断，旧系统不受影响。
+- iPhone Duo 截图验收：`duo-build.yml` 的 `duo-screenshots` 任务构建 `integration_test/duo_capture_app.dart`（离线示例数据，不进发布产物），由 `scripts/duo_capture.sh` 折叠模拟器、核对应用收到的几何并逐姿态截图。本地 Linux 可加 `--dart-define=DUO_PREVIEW=true` 用模拟几何预览版面，但不能代替模拟器结果。
 - 最低 iOS **15.0**，统一于 `ios/Podfile`、Runner/RunnerTests 和 Project 的三种配置。Xcode 27 不再支持低于 15 的部署目标，`ios/Podfile` 的 `post_install` 会把声明更低版本的 Pod 抬到 15.0。
 - 项目在 `pubspec.yaml` 的 `flutter.config` 关闭 SwiftPM，使用 CocoaPods；Debug/Release/Profile 各自引用对应 Pods xcconfig，再引用 Generated 配置。首次 macOS 构建生成 `ios/Podfile.lock` 并保存为诊断 artifact；将真实生成的锁纳入版本控制后，后续构建按 deployment 模式检查，不在 Windows 伪造锁文件。
 - 保留 `ios/Runner/AppDelegate.swift` 的 `FlutterImplicitEngineDelegate` 与 `ios/Runner/SceneDelegate.swift` 的 UIScene 集成，插件在隐式引擎初始化时注册。`flutter_foreground_task` 即使仅 Android 在 Dart 使用，也会注册 iOS 原生插件：其 BGTask 早注册必须在真正 `application(_:didFinishLaunchingWithOptions:)` 返回之前执行；与 plist 的 permitted identifier 和 `fetch` 配置一起维护。这不代表 iOS 支持持续后台下载。

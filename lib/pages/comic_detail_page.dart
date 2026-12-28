@@ -39,6 +39,7 @@ import '../widgets/comic_hero_tags.dart';
 import '../widgets/comic_info_chips.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/download_settings_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import 'comic_comments_sheet.dart';
 import 'comic_detail/reading_actions.dart';
@@ -626,8 +627,9 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(_comic?.name ?? ''),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (_comic != null &&
               _downloads.downloadedChapterIds(widget.pathWord).isNotEmpty)
             IconButton(
@@ -657,7 +659,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
               onPressed: () => _shareComic(buttonContext),
             ),
           ),
-        ],
+        ]),
       ),
       body: _loadingComic
           ? const Center(child: ExpressiveLoadingIndicator())

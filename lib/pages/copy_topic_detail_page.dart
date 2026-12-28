@@ -16,7 +16,9 @@ import '../widgets/back_to_top_button.dart';
 import '../widgets/comic_card_skeleton.dart';
 import '../widgets/comic_hero_tags.dart';
 import '../widgets/cover_image.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/fold_aware_grid.dart';
 import '../widgets/load_more_footer.dart';
 import 'home_page.dart' show ComicCard;
 
@@ -168,7 +170,9 @@ class _CopyTopicDetailPageState extends ConsumerState<CopyTopicDetailPage> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final hp = ScreenLayout.horizontalPadding(screenWidth);
     final cardExtent = ScreenLayout.cardExtent(screenWidth);
-    final gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    final gridDelegate = foldAwareGridDelegate(
+      context,
+      leadingInset: hp,
       maxCrossAxisExtent: cardExtent,
       childAspectRatio: 0.55,
       mainAxisSpacing: 12,
@@ -177,6 +181,7 @@ class _CopyTopicDetailPageState extends ConsumerState<CopyTopicDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _topic?.title ?? l10n.copyTopicComics,
           maxLines: 1,
@@ -211,10 +216,7 @@ class _CopyTopicDetailPageState extends ConsumerState<CopyTopicDetailPage> {
     );
   }
 
-  Widget _buildLoading(
-    double hp,
-    SliverGridDelegateWithMaxCrossAxisExtent gridDelegate,
-  ) {
+  Widget _buildLoading(double hp, SliverGridDelegate gridDelegate) {
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -235,10 +237,7 @@ class _CopyTopicDetailPageState extends ConsumerState<CopyTopicDetailPage> {
     );
   }
 
-  Widget _buildContent(
-    double hp,
-    SliverGridDelegateWithMaxCrossAxisExtent gridDelegate,
-  ) {
+  Widget _buildContent(double hp, SliverGridDelegate gridDelegate) {
     final l10n = AppLocalizations.of(context)!;
     return CustomScrollView(
       controller: _scrollController,

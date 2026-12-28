@@ -16,6 +16,8 @@ import 'comic_card_surface.dart';
 import 'cover_image.dart';
 import 'cover_placeholder.dart';
 import 'cover_selection_badge.dart';
+import 'duo_display_scope.dart';
+import 'fold_aware_grid.dart';
 import 'novel_hero_tags.dart';
 
 /// The same cover treatment as manga cards, without rewriting CDN URLs.
@@ -68,13 +70,18 @@ class NovelCover extends StatelessWidget {
 }
 
 /// The cover grid used by online and imported novel shelves.
-SliverGridDelegate novelBookshelfGridDelegate(double extent) =>
-    SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: extent,
-      childAspectRatio: 0.55,
-      mainAxisSpacing: AppSpacing.md,
-      crossAxisSpacing: AppSpacing.md,
-    );
+SliverGridDelegate novelBookshelfGridDelegate(
+  BuildContext context,
+  double extent, {
+  required double leadingInset,
+}) => foldAwareGridDelegate(
+  context,
+  leadingInset: leadingInset,
+  maxCrossAxisExtent: extent,
+  childAspectRatio: 0.55,
+  mainAxisSpacing: AppSpacing.md,
+  crossAxisSpacing: AppSpacing.md,
+);
 
 class NovelBookCard extends StatelessWidget {
   const NovelBookCard({
@@ -367,13 +374,31 @@ class NovelEmptyView extends StatelessWidget {
 /// Keep covers in the app's existing size range; reserve enough room for two
 /// title lines even with accessibility text scaling enabled.
 SliverGridDelegate novelGridDelegate(BuildContext context, double width) {
+  final titleExtent = MediaQuery.textScalerOf(context).scale(58);
+  final inset = (MediaQuery.sizeOf(context).width - width) / 2;
+  final fold = DuoDisplayScope.of(context).verticalFold?.translate(-inset, 0);
+  if (fold != null && fold.left > 0 && fold.right < width) {
+    final delegate = FoldAwareGridDelegate(
+      fold: fold,
+      maxCrossAxisExtent: 150,
+      crossAxisSpacing: AppSpacing.md,
+      mainAxisSpacing: AppSpacing.lg,
+    );
+    final tileWidth = delegate.foldTileWidth(width);
+    return FoldAwareGridDelegate(
+      fold: fold,
+      maxCrossAxisExtent: delegate.maxCrossAxisExtent,
+      crossAxisSpacing: delegate.crossAxisSpacing,
+      mainAxisSpacing: delegate.mainAxisSpacing,
+      childAspectRatio: tileWidth / (tileWidth * 1.4 + titleExtent),
+    );
+  }
   final columns = (width / 150).ceil().clamp(2, 8);
   final coverWidth = (width - AppSpacing.md * (columns - 1)) / columns;
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: AppSpacing.md,
     mainAxisSpacing: AppSpacing.lg,
-    mainAxisExtent:
-        coverWidth * 1.4 + MediaQuery.textScalerOf(context).scale(58),
+    mainAxisExtent: coverWidth * 1.4 + titleExtent,
   );
 }

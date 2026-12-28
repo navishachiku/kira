@@ -808,7 +808,11 @@ class _NovelBookshelfPageState extends ConsumerState<NovelBookshelfPage>
             ],
           );
         }, childCount: filtered.length),
-        gridDelegate: novelBookshelfGridDelegate(cardExtent),
+        gridDelegate: novelBookshelfGridDelegate(
+          context,
+          cardExtent,
+          leadingInset: hp,
+        ),
       ),
     );
   }
@@ -889,7 +893,11 @@ class _NovelBookshelfPageState extends ConsumerState<NovelBookshelfPage>
                                 const ShimmerShell(child: ComicCardSkeleton()),
                             childCount: 12,
                           ),
-                          gridDelegate: novelBookshelfGridDelegate(cardExtent),
+                          gridDelegate: novelBookshelfGridDelegate(
+                            context,
+                            cardExtent,
+                            leadingInset: hp,
+                          ),
                         ),
                       )
                     else if (_failed && _items.isEmpty)

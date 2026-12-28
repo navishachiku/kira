@@ -25,8 +25,10 @@ import 'package:kira/providers/novel_providers.dart';
 import 'package:kira/repositories/epub_library.dart';
 import 'package:kira/repositories/novel_repository.dart';
 import 'package:kira/theme/novel_reader_theme.dart';
+import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/novel_bookmark_store.dart';
 import 'package:kira/utils/novel_reading_store.dart';
+import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/novel_page_curl.dart';
 import 'package:kira/widgets/reader_status_overlay.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -414,6 +416,7 @@ Future<void> _mount(
   bool settle = true,
   EpubNovelReaderSource? source,
   bool resume = false,
+  ValueNotifier<DuoDisplay>? duo,
 }) async {
   await _seedSettings(
     tester,
@@ -438,6 +441,9 @@ Future<void> _mount(
           resume: resume,
         ),
         wrapInScaffold: false,
+        builder: duo == null
+            ? null
+            : (context, child) => DuoDisplayRoot(display: duo, child: child!),
       ),
     ),
   );
@@ -714,6 +720,48 @@ void main() {
         await _remove(tester);
       },
     );
+  }
+
+  for (final paged in [true, false]) {
+    testWidgets('iPhone Duo 书本姿态正文只排在折痕左侧（paged=$paged）', (tester) async {
+      const fold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const open = DuoDisplay(viewSize: Size(951, 669), foldBounds: fold);
+      const book = DuoDisplay(
+        viewSize: Size(951, 669),
+        foldBounds: fold,
+        halfOpened: true,
+      );
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = open.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(open);
+      addTearDown(duo.dispose);
+      await _mount(
+        tester,
+        repository: repository,
+        store: store,
+        paged: paged,
+        duo: duo,
+      );
+      EdgeInsets padding() => paged
+          ? tester
+                .widget<NovelReaderPageView>(find.byType(NovelReaderPageView))
+                .contentPadding
+          : tester
+                .widget<NovelReaderViewport>(find.byType(NovelReaderViewport))
+                .contentPadding;
+      expect(padding().right, 0);
+
+      duo.value = book;
+      await _settle(tester);
+      expect(padding().right, 951 - fold.left);
+      expect(tester.takeException(), isNull);
+
+      duo.value = open;
+      await _settle(tester);
+      expect(padding().right, 0);
+    });
   }
 
   testWidgets('mixed EPUB follows chapter end and bookmarks a fixed page', (

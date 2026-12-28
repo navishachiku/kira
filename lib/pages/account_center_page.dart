@@ -17,6 +17,7 @@ import '../utils/network_error.dart';
 import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import '../widgets/setting_tile_group.dart';
@@ -260,7 +261,10 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     final l10n = AppLocalizations.of(context)!;
     final hp = ScreenLayout.horizontalPadding(MediaQuery.sizeOf(context).width);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.accountCenterTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.accountCenterTitle),
+      ),
       body: SettingsListView(
         padding: EdgeInsets.fromLTRB(hp, AppSpacing.md, hp, AppSpacing.xl),
         children: [

@@ -789,6 +789,8 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
         if (sizeChanged || paddingChanged) {
           final anchor = _paginator == null ? widget.target : _anchorNow();
           _scheduleRepaginate(anchor);
+          // 旧分页按旧尺寸断页，本帧就不能再用新尺寸排版，否则正文溢出。
+          _paginationPending = true;
         }
         final paginator = _paginator;
         if (paginator == null || _paginationPending) {

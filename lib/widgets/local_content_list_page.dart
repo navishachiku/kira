@@ -16,6 +16,8 @@ import '../utils/folder_opener.dart';
 import '../utils/network_error.dart';
 import '../utils/toast.dart';
 import 'cover_selection_badge.dart';
+import 'duo_display_scope.dart';
+import 'fold_aware_grid.dart';
 
 /// Abstraction over local content entries for the list page.
 abstract class LocalContentEntry {
@@ -354,7 +356,9 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
     final grid = SliverPadding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       sliver: SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: foldAwareGridDelegate(
+          context,
+          leadingInset: AppSpacing.lg,
           maxCrossAxisExtent: 150,
           childAspectRatio: widget.gridAspectRatio,
           mainAxisSpacing: AppSpacing.md,
@@ -526,12 +530,13 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _selectionMode
               ? l10n.selectedItems(_selectedPathWords.length)
               : widget.title,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (!_selectionMode && items.isNotEmpty)
             IconButton(
               onPressed: _deleting
@@ -541,7 +546,7 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
               tooltip: l10n.batchManage,
             ),
           if (_selectionMode) ..._selectionActions(items, l10n),
-        ],
+        ]),
       ),
       body: body,
     );

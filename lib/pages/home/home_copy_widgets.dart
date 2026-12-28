@@ -261,18 +261,30 @@ class _CopyTwoRowComicGrid extends StatelessWidget {
         final gridHeight =
             cardHeight * rows + _mangaHomeCardSpacing * (rows - 1);
 
+        final fold = DuoDisplayScope.of(context).verticalFold;
+
         return SizedBox(
-          height: gridHeight,
+          height: fold == null ? gridHeight : null,
           child: GridView.builder(
             primary: false,
+            shrinkWrap: fold != null,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              childAspectRatio: _mangaHomeCardAspectRatio,
-              mainAxisSpacing: _mangaHomeCardSpacing,
-              crossAxisSpacing: _mangaHomeCardSpacing,
-            ),
+            gridDelegate: fold == null
+                ? SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    childAspectRatio: _mangaHomeCardAspectRatio,
+                    mainAxisSpacing: _mangaHomeCardSpacing,
+                    crossAxisSpacing: _mangaHomeCardSpacing,
+                  )
+                : foldAwareGridDelegate(
+                    context,
+                    leadingInset: AppSpacing.lg,
+                    maxCrossAxisExtent: _mangaHomeCardMaxExtent(contentWidth),
+                    childAspectRatio: _mangaHomeCardAspectRatio,
+                    mainAxisSpacing: _mangaHomeCardSpacing,
+                    crossAxisSpacing: _mangaHomeCardSpacing,
+                  ),
             itemCount: items.length,
             itemBuilder: (_, i) {
               final comic = items[i];

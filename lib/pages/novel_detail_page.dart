@@ -31,19 +31,20 @@ import '../widgets/comic_info_chips.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/cover_placeholder.dart';
 import '../widgets/download_settings_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/novel_comments_sheet.dart';
 import '../widgets/novel_hero_tags.dart';
 import '../widgets/novel_volume_catalog.dart';
 import '../widgets/novel_widgets.dart';
 import 'comic_detail_page.dart'
-    show ChapterCard, comicDetailUsesTwoPane, comicDetailInfoPaneWidth;
+    show ChapterCard, comicDetailUsesTwoPane, comicDetailInfoPaneWidthOf;
 import 'novel_filter_page.dart';
 
-part 'novel_detail_page_parts/read_button.dart';
-part 'novel_detail_page_parts/view.dart';
-part 'novel_detail_page_parts/slivers.dart';
 part 'novel_detail_page_parts/body.dart';
+part 'novel_detail_page_parts/read_button.dart';
+part 'novel_detail_page_parts/slivers.dart';
+part 'novel_detail_page_parts/view.dart';
 
 class NovelDetailPage extends ConsumerStatefulWidget {
   const NovelDetailPage({
@@ -709,12 +710,13 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
     final hasDownloads = _hasDownloads;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           book?.name ?? l10n.novelTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             key: const ValueKey('novel_detail_bookmark'),
             icon: Icon(
@@ -725,7 +727,7 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
             tooltip: _bookmarkGrouped ? l10n.bookmarkRemove : l10n.bookmarkAdd,
             onPressed: _toggleBookmarkGroup,
           ),
-        ],
+        ]),
       ),
       // 继续阅读固定在右下角，与漫画详情页的续读入口同款、同位置。
       body: Stack(
@@ -746,7 +748,9 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
           if (showReadButton || hasDownloads)
             Positioned(
               left: book != null && comicDetailUsesTwoPane(size)
-                  ? comicDetailInfoPaneWidth(size) + 1 + AppSpacing.lg
+                  ? comicDetailInfoPaneWidthOf(context) +
+                        (DuoDisplayScope.of(context).verticalFold?.width ?? 1) +
+                        AppSpacing.lg
                   : AppSpacing.lg,
               right: AppSpacing.lg,
               bottom: AppSpacing.lg,

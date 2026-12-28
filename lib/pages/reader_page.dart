@@ -48,6 +48,7 @@ import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/collapsible_content.dart';
 import '../widgets/collapsible_switch_tile.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/image_reveal_hold.dart';
 import '../widgets/pinch_zoomable.dart';
 import '../widgets/reader_settings_fold.dart';
@@ -75,8 +76,8 @@ part 'reader/reader_image_pipeline.dart';
 part 'reader/reader_page_mode.dart';
 part 'reader/reader_scroll_mode.dart';
 part 'reader/reader_settings_panel.dart';
-part 'reader/reader_top_bar.dart';
 part 'reader/reader_tap_regions.dart';
+part 'reader/reader_top_bar.dart';
 part 'reader/reader_widgets.dart';
 
 /// 阅读统计：图片 URL → 归属（漫画 + 章节）。章节加载时登记，图片网络加载
@@ -295,6 +296,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// 上一次实际生效的双页状态。用于识别「外部把双页开关改了」：
   /// 开→关时 PageController 的索引口径要从跨页序号换回全局页序号。
   bool? _lastAppliedDoublePageMode;
+
+  /// iPhone Duo 当前折成书本姿态（左右两半），翻页模式自动双页。
+  bool _bookPose = false;
 
   /// 上一次实际生效的「首图单独成页」设置。用于识别用户切换该开关时
   /// 清除续读锚点，避免旧锚点锁定奇偶导致开关失效。
@@ -637,6 +641,12 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   // 每段滚动时长：配合 easeOutCubic 实现"快速上滑后缓缓停稳"的手感。
   static const _autoScrollSegmentDuration = Duration(milliseconds: 700);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncBookPose();
+  }
 
   @override
   Widget build(BuildContext context) {

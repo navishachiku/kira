@@ -5,7 +5,7 @@ extension _BookshelfGrids on _BookshelfPageState {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Center(
+    return FoldAwareCenter(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -42,7 +42,7 @@ extension _BookshelfGrids on _BookshelfPageState {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Center(
+    return FoldAwareCenter(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -95,7 +95,9 @@ extension _BookshelfGrids on _BookshelfPageState {
             ],
           );
         }, childCount: totalCount),
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: foldAwareGridDelegate(
+          context,
+          leadingInset: hp,
           maxCrossAxisExtent: ScreenLayout.cardExtent(
             MediaQuery.sizeOf(context).width,
           ),

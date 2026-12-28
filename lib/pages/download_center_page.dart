@@ -13,13 +13,14 @@ import '../utils/download_manager.dart';
 import '../utils/novel_download_manager.dart';
 import '../utils/toast.dart';
 import '../widgets/download_settings_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import 'local_comics_page.dart';
 import 'local_novels_page.dart';
 
-part 'download_center_page_parts/queue_view.dart';
 part 'download_center_page_parts/queue_cards.dart';
+part 'download_center_page_parts/queue_view.dart';
 
 class DownloadCenterPage extends StatefulWidget {
   /// 0：漫画；1：轻小说；2：下载队列。
@@ -109,6 +110,7 @@ class _DownloadCenterPageState extends State<DownloadCenterPage>
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(l10n.downloadCenterTitle),
         bottom: TabBar(
           controller: controller,

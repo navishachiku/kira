@@ -14,7 +14,9 @@ import '../utils/screen_layout.dart';
 import '../widgets/back_to_top_button.dart';
 import '../widgets/comic_card_skeleton.dart';
 import '../widgets/comic_hero_tags.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/fold_aware_grid.dart';
 import '../widgets/load_more_footer.dart';
 import 'home_page.dart';
 
@@ -195,7 +197,9 @@ class _RankingPageState extends State<RankingPage> {
     final hp = ScreenLayout.horizontalPadding(screenWidth);
     final cardExtent = ScreenLayout.cardExtent(screenWidth);
 
-    final gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    final gridDelegate = foldAwareGridDelegate(
+      context,
+      leadingInset: hp,
       maxCrossAxisExtent: cardExtent,
       childAspectRatio: 0.55,
       mainAxisSpacing: 12,
@@ -204,6 +208,7 @@ class _RankingPageState extends State<RankingPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(_title(l10n), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Padding(

@@ -352,10 +352,14 @@ class _SearchTabState extends State<_SearchTab>
         Column(
           children: [
             Padding(
+              // 书本姿态下输入框只占折痕左侧。
               padding: EdgeInsets.fromLTRB(
                 hp,
                 AppSpacing.md,
-                hp,
+                switch (DuoDisplayScope.of(context).verticalFold) {
+                  final fold? => screenWidth - fold.left,
+                  null => hp,
+                },
                 AppSpacing.sm,
               ),
               child: SearchBar(

@@ -12,7 +12,9 @@ import 'package:kira/pages/reader/reader_long_press_zoom.dart';
 import 'package:kira/pages/reader_page.dart';
 import 'package:kira/utils/bookmark_store.dart';
 import 'package:kira/utils/double_page_layout.dart';
+import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/reading_history.dart';
+import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/pinch_zoomable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,6 +138,7 @@ Future<UserManager> _openDoublePageReader(
   Set<String> failing = const {},
   bool doublePage = true,
   _ReaderMangaApi? manga,
+  ValueNotifier<DuoDisplay>? duo,
 }) async {
   ApiClient.setTestInstance(
     _ReaderApi(manga ?? _ReaderMangaApi(chapters, failing: failing)),
@@ -167,6 +170,9 @@ Future<UserManager> _openDoublePageReader(
           child: const Text('打开阅读器'),
         ),
       ),
+      builder: duo == null
+          ? null
+          : (context, child) => DuoDisplayRoot(display: duo, child: child!),
     ),
   );
   await tester.tap(find.text('打开阅读器'));
@@ -222,6 +228,55 @@ void main() {
     ApiClient.setTestInstance(originalApi);
     teardownSecureCredentialStoreForTest();
   });
+
+  for (final direction in [0, 1, 2]) {
+    testWidgets('iPhone Duo 书本姿态自动双页且不压折痕，展开后回到原来那一页（方向 $direction）', (
+      tester,
+    ) async {
+      const fold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const open = DuoDisplay(viewSize: Size(951, 669), foldBounds: fold);
+      const book = DuoDisplay(
+        viewSize: Size(951, 669),
+        foldBounds: fold,
+        halfOpened: true,
+      );
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = open.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(open);
+      addTearDown(duo.dispose);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {
+          'only': _chapter('only', contents: List.filled(8, _portraitPath)),
+        },
+        initialPage: 3,
+        direction: direction,
+        doublePage: false,
+        duo: duo,
+      );
+      Finder page(int index) =>
+          find.byKey(ValueKey('reader-image-only-$index'));
+      await _settleImages(tester);
+      expect(page(2).hitTestable(), findsOneWidget);
+      expect(page(3).hitTestable(), findsNothing);
+
+      duo.value = book;
+      await _settleImages(tester);
+      final rects = [tester.getRect(page(2)), tester.getRect(page(3))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect(rects.first.right, lessThanOrEqualTo(fold.left + 0.5));
+      expect(rects.last.left, greaterThanOrEqualTo(fold.right - 0.5));
+      expect(user.readerDoublePage, isFalse);
+
+      duo.value = open;
+      await _settleImages(tester);
+      expect(page(2).hitTestable(), findsOneWidget);
+      expect(page(3).hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('非首页续读：initialPage 成为跨页首页，不丢那一页', (tester) async {
     // 20 页 + 首图单页：自然分组是 [0] [1,2] [3,4] [5,6] [7,8] [9,10]…。

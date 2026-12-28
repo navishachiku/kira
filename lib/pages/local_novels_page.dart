@@ -19,6 +19,7 @@ import '../utils/app_logger.dart';
 import '../utils/cover_brightness_filter.dart';
 import '../utils/novel_download_manager.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/local_content_list_page.dart';
 import '../widgets/local_novel_detail_layout.dart';
 import '../widgets/novel_volume_catalog.dart';
@@ -525,6 +526,7 @@ class _LocalNovelDetailPageState extends ConsumerState<LocalNovelDetailPage> {
     final progress = _progress;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _selectionMode
               ? l10n.selectedCount(
@@ -535,7 +537,7 @@ class _LocalNovelDetailPageState extends ConsumerState<LocalNovelDetailPage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (!_selectionMode)
             IconButton(
               onPressed: () => context.pushNamed(
@@ -581,7 +583,7 @@ class _LocalNovelDetailPageState extends ConsumerState<LocalNovelDetailPage> {
               tooltip: l10n.cancelButton,
             ),
           ],
-        ],
+        ]),
       ),
       body: LocalNovelDetailLayout(
         infoSlivers: infoSlivers,
@@ -613,7 +615,10 @@ class LocalNovelsStandalonePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.novelLocalTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.novelLocalTitle),
+      ),
       body: const LocalNovelsPage(),
     );
   }

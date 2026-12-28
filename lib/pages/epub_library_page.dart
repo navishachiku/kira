@@ -14,6 +14,7 @@ import '../utils/app_logger.dart';
 import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
 import '../widgets/branch_bottom_slack.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/epub_cover.dart';
 import '../widgets/epub_import_fab.dart';
 import '../widgets/error_retry_view.dart';
@@ -451,6 +452,8 @@ class _EpubLibraryPageState extends ConsumerState<EpubLibraryPage> {
           padding: EdgeInsets.fromLTRB(hp, AppSpacing.sm, hp, 0),
           sliver: SliverGrid.builder(
             gridDelegate: novelBookshelfGridDelegate(
+              context,
+              leadingInset: hp,
               ScreenLayout.cardExtent(width),
             ),
             itemCount: groups.length,
@@ -492,12 +495,13 @@ class _EpubLibraryPageState extends ConsumerState<EpubLibraryPage> {
     return guard(
       Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
           title: Text(
             _selectionMode ? selectedLabel : l10n.epubLibraryTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          actions: selectionActions,
+          actions: DuoPageFrame.actions(context, selectionActions),
         ),
         body: SafeArea(top: false, child: CustomScrollView(slivers: slivers)),
         floatingActionButton: fab,

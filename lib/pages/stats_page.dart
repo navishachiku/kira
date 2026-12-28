@@ -13,6 +13,7 @@ import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/bar_chart_grid.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/heatmap_grid.dart';
 import '../widgets/section_header.dart';
@@ -495,7 +496,10 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final l10n = AppLocalizations.of(context)!;
     final enabled = _reader.readingStatsEnabled;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.statsTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.statsTitle),
+      ),
       body: enabled ? _buildEnabledBody() : _buildDisabledBody(),
       floatingActionButton: enabled
           ? FloatingActionButton(
@@ -627,14 +631,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             sliver: SliverList.list(
               children: [
                 if (useColumns)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: sections[0]),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(child: sections[1]),
-                    ],
-                  )
+                  FoldAwareColumns(left: sections[0], right: sections[1])
                 else
                   for (final (index, section) in sections.indexed) ...[
                     if (index > 0) const SizedBox(height: AppSpacing.xl),

@@ -18,6 +18,7 @@ import '../utils/font_licenses.dart';
 import '../utils/project_license.dart';
 import '../utils/screen_layout.dart';
 import '../widgets/collapsible_content.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/section_header.dart';
 
@@ -47,7 +48,10 @@ class _ProjectLicensePageState extends ConsumerState<ProjectLicensePage> {
     final packages = ref.watch(packageLicensesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aboutLicenseTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.aboutLicenseTitle),
+      ),
       body: SafeArea(
         top: false,
         child: LayoutBuilder(
