@@ -20,6 +20,8 @@ jobs:
 
   duo-screenshots:
     name: iPhone Duo simulator screenshots
+    # xcode-27 机器紧缺：先让 IPA 用，截图排在后面。
+    needs: build-ios
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
