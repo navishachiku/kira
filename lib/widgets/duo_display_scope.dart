@@ -88,7 +88,8 @@ class DuoSideFrame extends StatelessWidget {
   final Color? sideColor;
   final bool hasSideBack;
 
-  static const _minSideWidth = 72.0;
+  /// 分屏左侧的 App 系统不预留安全区，按另一侧的宽度自行让出。
+  static const _minSideWidth = 84.0;
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +230,21 @@ class DuoPageFrame extends StatefulWidget {
     return [_DuoSideActions(link: link, children: children)];
   }
 
+  /// 沉浸页面（[showBack] 为 false）自带的工具栏图标，含返回键：有侧栏时
+  /// 返回竖排进侧栏的控件，没有侧栏时返回 null，由页面照常横排。
+  static Widget? immersiveActions(
+    BuildContext context, {
+    required bool visible,
+    required List<Widget> children,
+  }) {
+    final slot = context.dependOnInheritedWidgetOfExactType<_DuoSideSlot>();
+    if (slot == null || !slot.hasSide) return null;
+    return _DuoSideActions(
+      link: slot.link,
+      children: visible ? children : const [],
+    );
+  }
+
   @override
   State<DuoPageFrame> createState() => _DuoPageFrameState();
 }
@@ -244,36 +260,44 @@ class _DuoPageFrameState extends State<DuoPageFrame> {
     return DuoSideFrame(
       sideColor: widget.sideColor,
       hasSideBack: back,
-      side: back
-          ? Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const BackButton(),
-                    CompositedTransformTarget(
-                      link: _actionsLink,
-                      child: const SizedBox(width: kMinInteractiveDimension),
-                    ),
-                  ],
-                ),
+      side: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (back) const BackButton(),
+              CompositedTransformTarget(
+                link: _actionsLink,
+                child: const SizedBox(width: kMinInteractiveDimension),
               ),
-            )
-          : null,
-      child: _DuoSideSlot(link: _actionsLink, child: widget.child),
+            ],
+          ),
+        ),
+      ),
+      child: _DuoSideSlot(
+        link: _actionsLink,
+        hasSide: DuoDisplayScope.of(context).barEdge != null,
+        child: widget.child,
+      ),
     );
   }
 }
 
 class _DuoSideSlot extends InheritedWidget {
-  const _DuoSideSlot({required this.link, required super.child});
+  const _DuoSideSlot({
+    required this.link,
+    required this.hasSide,
+    required super.child,
+  });
 
   final LayerLink link;
+  final bool hasSide;
 
   @override
-  bool updateShouldNotify(_DuoSideSlot oldWidget) => oldWidget.link != link;
+  bool updateShouldNotify(_DuoSideSlot oldWidget) =>
+      oldWidget.link != link || oldWidget.hasSide != hasSide;
 }
 
 /// 占位在 AppBar 里、实际画到侧栏返回按钮下方的图标列。
@@ -310,6 +334,25 @@ class _DuoSideActionsState extends State<_DuoSideActions> {
     ),
     child: const SizedBox.shrink(),
   );
+}
+
+/// 书本姿态下把横向控件条（滑杆、按钮行）收在折痕左侧，其余情况原样渲染。
+class FoldAwareBar extends StatelessWidget {
+  const FoldAwareBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final display = DuoDisplayScope.of(context);
+    final fold = display.verticalFold;
+    return Padding(
+      padding: EdgeInsets.only(
+        right: fold == null ? 0 : display.viewSize.width - fold.left,
+      ),
+      child: child,
+    );
+  }
 }
 
 /// 左右分栏之间的分隔：书本姿态下留出整条折痕，平时是 1px 分隔线。

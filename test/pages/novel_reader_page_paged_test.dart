@@ -434,11 +434,14 @@ Future<void> _mount(
         novelApiProvider.overrideWithValue(_Api()),
       ],
       child: wrapWithApp(
-        NovelReaderPage(
-          pathWord: book,
-          volumeId: volume,
-          source: source,
-          resume: resume,
+        DuoPageFrame(
+          showBack: false,
+          child: NovelReaderPage(
+            pathWord: book,
+            volumeId: volume,
+            source: source,
+            resume: resume,
+          ),
         ),
         wrapInScaffold: false,
         builder: duo == null
@@ -761,6 +764,47 @@ void main() {
       duo.value = open;
       await _settle(tester);
       expect(padding().right, 0);
+    });
+  }
+
+  for (final onLeft in [true, false]) {
+    testWidgets('iPhone Duo 分屏时小说工具栏图标在外侧竖排（左侧=$onLeft）', (tester) async {
+      const size = Size(469, 669);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(
+        DuoDisplay(
+          viewSize: size,
+          barEdge: onLeft ? DuoBarEdge.left : DuoBarEdge.right,
+          foldBounds: Rect.fromLTWH(onLeft ? 455.5 : 0, 0, 13.5, 669),
+          halfOpened: true,
+        ),
+      );
+      addTearDown(duo.dispose);
+      await _mount(tester, repository: repository, store: store, duo: duo);
+      final view = find.byType(NovelReaderPageView);
+      expect(tester.getSize(view).width, 469 - 84);
+      expect(tester.widget<NovelReaderPageView>(view).contentPadding.right, 0);
+      final back = find.byKey(const ValueKey('novel-reader-back'));
+      expect(back, findsNothing);
+
+      await tester.tapAt(tester.getCenter(view));
+      await _settle(tester);
+      final column = onLeft
+          ? const Rect.fromLTRB(0, 0, 84, 669)
+          : const Rect.fromLTRB(385, 0, 469, 669);
+      final bookmark = find.byKey(const ValueKey('novel-reader-bookmark'));
+      for (final button in [back, bookmark]) {
+        expect(button.hitTestable(), findsOneWidget);
+        expect(column.contains(tester.getCenter(button)), isTrue);
+      }
+      expect(
+        tester.getCenter(bookmark).dy,
+        greaterThan(tester.getCenter(back).dy),
+      );
+      expect(tester.takeException(), isNull);
     });
   }
 

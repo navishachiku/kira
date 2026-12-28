@@ -53,8 +53,8 @@ class _SpreadPosition extends SingleChildLayoutDelegate {
 
 /// 双页阅读：翻页模式下每屏并排显示同一话的两页，一次翻过一个跨页。
 ///
-/// 只在横向翻页生效。竖排（上到下）翻页时两页只能上下堆叠，没有并排
-/// 阅读的意义，因此回退为单页；滚动模式不受影响。
+/// 用户开关只在横向翻页生效，竖排（上到下）翻页回退为单页。iPhone Duo
+/// 书本姿态例外：两种翻页方向都自动左右各一页。滚动模式不受影响。
 extension _ReaderDoublePage on _ReaderPageState {
   /// 当前是否真正按双页渲染：翻页模式下，书本姿态一律双页，
   /// 其余姿态看设置且仅限横向翻页。

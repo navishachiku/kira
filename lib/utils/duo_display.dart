@@ -44,8 +44,20 @@ class DuoDisplay {
   /// 返回按钮已放进侧栏，页面 AppBar 不再重复显示。
   final bool hasSideBack;
 
+  /// 折痕任一侧窄于此值就不算把窗口分成两半。
+  static const _minFoldSide = 120.0;
+
   /// 需要避让的折痕；完全展开时内容可以跨过折痕，返回 null。
-  Rect? get activeFold => halfOpened ? foldBounds : null;
+  ///
+  /// 两个 App 分屏时折痕落在窗口边缘，窗口本身就在一侧，同样返回 null。
+  Rect? get activeFold {
+    final fold = foldBounds;
+    if (!halfOpened || fold == null) return null;
+    final (before, after) = fold.height > fold.width
+        ? (fold.left, viewSize.width - fold.right)
+        : (fold.top, viewSize.height - fold.bottom);
+    return before >= _minFoldSide && after >= _minFoldSide ? fold : null;
+  }
 
   /// 左右分隔内容的折痕（书本姿态）。
   Rect? get verticalFold {

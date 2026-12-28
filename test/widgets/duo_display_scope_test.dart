@@ -310,4 +310,20 @@ void main() {
     expect(taps, 2);
     expect(tester.takeException(), isNull);
   });
+
+  test('两个 App 分屏时窗口边缘的折痕不算书本姿态', () {
+    const left = DuoDisplay(
+      viewSize: Size(469, 669),
+      foldBounds: Rect.fromLTWH(455.5, 0, 13.5, 669),
+      halfOpened: true,
+    );
+    const right = DuoDisplay(
+      viewSize: Size(469, 669),
+      foldBounds: Rect.fromLTWH(0, 0, 13.5, 669),
+      halfOpened: true,
+    );
+    expect(left.activeFold, isNull);
+    expect(right.activeFold, isNull);
+    expect(_book.verticalFold, _book.foldBounds);
+  });
 }

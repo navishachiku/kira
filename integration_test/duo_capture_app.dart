@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
@@ -97,6 +98,11 @@ Future<void> _handle(HttpRequest request) async {
     } else if (path == '/__preview' && _preview) {
       _previewPose.value = _poses[request.uri.queryParameters['pose']]!;
       response.write('ok');
+    } else if (path == '/__tap' && _preview) {
+      final position = _previewPose.value.display.viewSize.center(Offset.zero);
+      GestureBinding.instance
+        ..handlePointerEvent(PointerDownEvent(pointer: 9, position: position))
+        ..handlePointerEvent(PointerUpEvent(pointer: 9, position: position));
     } else if (path == '/__shot' && _preview) {
       response.headers.contentType = ContentType('image', 'png');
       response.add(await _previewShot());
@@ -414,6 +420,26 @@ const _poses = <String, _Pose>{
       barEdge: DuoBarEdge.right,
       foldBounds: Rect.fromLTWH(455.5, 0, 40, 669),
       occlusions: [Rect.fromLTWH(867, 0, 84, 120)],
+    ),
+  ),
+  // 两个 App 分屏：控件各在外侧，折痕落在窗口内侧边缘。
+  'split-left': (
+    padding: EdgeInsets.only(bottom: 21),
+    display: DuoDisplay(
+      viewSize: Size(469, 669),
+      barEdge: DuoBarEdge.left,
+      foldBounds: Rect.fromLTWH(455.5, 0, 13.5, 669),
+      halfOpened: true,
+    ),
+  ),
+  'split-right': (
+    padding: EdgeInsets.only(right: 84, bottom: 21),
+    display: DuoDisplay(
+      viewSize: Size(469, 669),
+      barEdge: DuoBarEdge.right,
+      foldBounds: Rect.fromLTWH(0, 0, 13.5, 669),
+      halfOpened: true,
+      occlusions: [Rect.fromLTWH(385, 0, 84, 120)],
     ),
   ),
   'open-portrait': (

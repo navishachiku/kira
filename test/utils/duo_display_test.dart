@@ -27,6 +27,7 @@ void main() {
     expect(const DuoDisplay(foldBounds: fold).activeFold, isNull);
 
     const laptop = DuoDisplay(
+      viewSize: Size(669, 951),
       foldBounds: Rect.fromLTWH(0, 455.5, 669, 40),
       halfOpened: true,
     );

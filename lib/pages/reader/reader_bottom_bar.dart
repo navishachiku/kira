@@ -68,141 +68,144 @@ class _ReaderBottomBar extends StatelessWidget {
             color: ReaderChrome.surface,
             child: SafeArea(
               top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Page progress slider with tick marks
-                    Row(
-                      children: [
-                        Text(
-                          '$currentPage',
-                          style: const TextStyle(
-                            color: ReaderChrome.onSurfaceMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Expanded(
-                          child: SliderTheme(
-                            data: SliderThemeData(
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 7,
-                              ),
-                              tickMarkShape: const RoundSliderTickMarkShape(
-                                tickMarkRadius: 2.5,
-                              ),
-                              activeTrackColor: colorScheme.primary,
-                              inactiveTrackColor: ReaderChrome.trackInactive,
-                              activeTickMarkColor: colorScheme.primary,
-                              inactiveTickMarkColor: ReaderChrome.trackInactive,
-                              thumbColor: colorScheme.primary,
-                              overlayColor: colorScheme.primary.withValues(
-                                alpha: 0.2,
-                              ),
-                            ),
-                            child: Slider(
-                              value: currentPage.toDouble(),
-                              min: 1,
-                              max: totalPage.toDouble(),
-                              divisions: totalPage > 1 ? totalPage - 1 : null,
-                              onChangeStart: (_) => onDragStart(),
-                              onChangeEnd: (_) => onDragEnd(),
-                              onChanged: (v) => onPageChanged(v.round()),
+              child: FoldAwareBar(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Page progress slider with tick marks
+                      Row(
+                        children: [
+                          Text(
+                            '$currentPage',
+                            style: const TextStyle(
+                              color: ReaderChrome.onSurfaceMuted,
+                              fontSize: 12,
                             ),
                           ),
-                        ),
-                        Text(
-                          '$totalPage',
-                          style: const TextStyle(
-                            color: ReaderChrome.onSurfaceMuted,
-                            fontSize: 12,
+                          Expanded(
+                            child: SliderTheme(
+                              data: SliderThemeData(
+                                trackHeight: 3,
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 7,
+                                ),
+                                tickMarkShape: const RoundSliderTickMarkShape(
+                                  tickMarkRadius: 2.5,
+                                ),
+                                activeTrackColor: colorScheme.primary,
+                                inactiveTrackColor: ReaderChrome.trackInactive,
+                                activeTickMarkColor: colorScheme.primary,
+                                inactiveTickMarkColor:
+                                    ReaderChrome.trackInactive,
+                                thumbColor: colorScheme.primary,
+                                overlayColor: colorScheme.primary.withValues(
+                                  alpha: 0.2,
+                                ),
+                              ),
+                              child: Slider(
+                                value: currentPage.toDouble(),
+                                min: 1,
+                                max: totalPage.toDouble(),
+                                divisions: totalPage > 1 ? totalPage - 1 : null,
+                                onChangeStart: (_) => onDragStart(),
+                                onChangeEnd: (_) => onDragEnd(),
+                                onChanged: (v) => onPageChanged(v.round()),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    // Action button row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.skip_previous,
-                            color: hasPrev
-                                ? ReaderChrome.onSurface
-                                : ReaderChrome.onSurfaceFaint,
+                          Text(
+                            '$totalPage',
+                            style: const TextStyle(
+                              color: ReaderChrome.onSurfaceMuted,
+                              fontSize: 12,
+                            ),
                           ),
-                          onPressed: onPrevChapter,
-                          tooltip: l10n.readerPreviousChapter,
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.list,
-                            color: ReaderChrome.onSurface,
-                          ),
-                          onPressed: onCatalog,
-                          tooltip: l10n.chapterCommentsCatalog,
-                        ),
-                        if (showAutoScrollButton)
+                        ],
+                      ),
+                      // Action button row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
                           IconButton(
-                            tooltip: autoScrollEnabled
-                                ? (autoScrollActive
-                                      ? l10n.readerPauseAutoScroll
-                                      : l10n.readerAutoScrollWillResume)
-                                : l10n.readerEnableAutoScroll,
                             icon: Icon(
-                              autoScrollEnabled
-                                  ? Icons.pause_circle_filled
-                                  : Icons.play_circle_outline,
-                              color: autoScrollEnabled
-                                  ? (autoScrollActive
-                                        ? colorScheme.primary
-                                        : colorScheme.primary.withValues(
-                                            alpha: 0.4,
-                                          ))
-                                  : ReaderChrome.onSurface,
+                              Icons.skip_previous,
+                              color: hasPrev
+                                  ? ReaderChrome.onSurface
+                                  : ReaderChrome.onSurfaceFaint,
                             ),
-                            onPressed: onToggleAutoScroll,
+                            onPressed: onPrevChapter,
+                            tooltip: l10n.readerPreviousChapter,
                           ),
-                        IconButton(
-                          icon: Badge(
-                            isLabelVisible: commentCount > 0,
-                            backgroundColor: ReaderChrome.onSurface,
-                            textColor: ReaderChrome.surface,
-                            label: Text(
-                              '$commentCount',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            child: const Icon(
-                              Icons.forum_outlined,
+                          IconButton(
+                            icon: const Icon(
+                              Icons.list,
                               color: ReaderChrome.onSurface,
                             ),
+                            onPressed: onCatalog,
+                            tooltip: l10n.chapterCommentsCatalog,
                           ),
-                          onPressed: onComments,
-                          tooltip: l10n.chapterCommentsTitle,
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.settings,
-                            color: ReaderChrome.onSurface,
+                          if (showAutoScrollButton)
+                            IconButton(
+                              tooltip: autoScrollEnabled
+                                  ? (autoScrollActive
+                                        ? l10n.readerPauseAutoScroll
+                                        : l10n.readerAutoScrollWillResume)
+                                  : l10n.readerEnableAutoScroll,
+                              icon: Icon(
+                                autoScrollEnabled
+                                    ? Icons.pause_circle_filled
+                                    : Icons.play_circle_outline,
+                                color: autoScrollEnabled
+                                    ? (autoScrollActive
+                                          ? colorScheme.primary
+                                          : colorScheme.primary.withValues(
+                                              alpha: 0.4,
+                                            ))
+                                    : ReaderChrome.onSurface,
+                              ),
+                              onPressed: onToggleAutoScroll,
+                            ),
+                          IconButton(
+                            icon: Badge(
+                              isLabelVisible: commentCount > 0,
+                              backgroundColor: ReaderChrome.onSurface,
+                              textColor: ReaderChrome.surface,
+                              label: Text(
+                                '$commentCount',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              child: const Icon(
+                                Icons.forum_outlined,
+                                color: ReaderChrome.onSurface,
+                              ),
+                            ),
+                            onPressed: onComments,
+                            tooltip: l10n.chapterCommentsTitle,
                           ),
-                          onPressed: onSettings,
-                          tooltip: l10n.readerSettingsTitle,
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.skip_next,
-                            color: hasNext
-                                ? ReaderChrome.onSurface
-                                : ReaderChrome.onSurfaceFaint,
+                          IconButton(
+                            icon: const Icon(
+                              Icons.settings,
+                              color: ReaderChrome.onSurface,
+                            ),
+                            onPressed: onSettings,
+                            tooltip: l10n.readerSettingsTitle,
                           ),
-                          onPressed: onNextChapter,
-                          tooltip: l10n.chapterCommentsNext,
-                        ),
-                      ],
-                    ),
-                  ],
+                          IconButton(
+                            icon: Icon(
+                              Icons.skip_next,
+                              color: hasNext
+                                  ? ReaderChrome.onSurface
+                                  : ReaderChrome.onSurfaceFaint,
+                            ),
+                            onPressed: onNextChapter,
+                            tooltip: l10n.chapterCommentsNext,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

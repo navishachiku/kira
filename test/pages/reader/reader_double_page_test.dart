@@ -269,6 +269,10 @@ void main() {
       expect(rects.first.right, lessThanOrEqualTo(fold.left + 0.5));
       expect(rects.last.left, greaterThanOrEqualTo(fold.right - 0.5));
       expect(user.readerDoublePage, isFalse);
+      expect(
+        tester.getRect(find.byType(Slider)).right,
+        lessThanOrEqualTo(fold.left),
+      );
 
       duo.value = open;
       await _settleImages(tester);
