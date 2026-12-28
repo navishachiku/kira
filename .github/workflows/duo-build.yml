@@ -1,0 +1,19 @@
+name: iPhone Duo branch iOS build
+
+# 分支每次推送自动构建未签名 IPA，发布到 ios-build 预发布；只在 iphone-duo-xcode27 分支存在。
+
+on:
+  push:
+    branches:
+      - iphone-duo-xcode27
+
+jobs:
+  build-ios:
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
