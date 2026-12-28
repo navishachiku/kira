@@ -342,60 +342,67 @@ class _MainShellState extends State<MainShell>
         if (didPop) return;
         _handleBackAttempt();
       },
-      child: Scaffold(
-        // 悬浮模式必须让页面内容延伸到导航栏下方，否则底栏四周露出的是
-        // Scaffold 背景色，看起来就成了「矩形里套一个胶囊」而非悬浮。
-        extendBody: floatingNav,
-        // 背景铺到窗口边缘，内容统一避让横屏两侧的刘海/系统栏。
-        // 只消费水平 inset，顶部和底部仍由各页面及导航组件处理。
-        body: DuoSideFrame(
-          sideColor: Theme.of(context).colorScheme.surfaceContainer,
-          side: duoSideNav
-              ? _buildDuoSideNav(
-                  orderedKeys: orderedKeys,
-                  selectedIndex: selectedIndex,
-                  l10n: l10n,
-                  labelMode: labelMode,
-                )
-              : null,
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: ValueListenableBuilder<double>(
-              valueListenable: _navBarHeight,
-              builder: (_, barHeight, _) => _BottomInsetForNestedFab(
-                // 只在悬浮模式下让位：固定模式底栏不覆盖内容，页面 Scaffold 的
-                // contentBottom 已减掉底栏高度，再补一次会让 FAB 抬高两次。
-                barHeight: floatingNav ? barHeight : 0,
-                child: useSideNav
-                    ? Row(
-                        children: [
-                          _buildSideNavRail(
-                            orderedKeys: orderedKeys,
-                            selectedIndex: selectedIndex,
-                            l10n: l10n,
-                          ),
-                          VerticalDivider(
-                            width: 1,
-                            thickness: 1,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.outlineVariant.withValues(alpha: 0.6),
-                          ),
-                          Expanded(child: _buildBranchArea(orderedKeys)),
-                        ],
-                      )
-                    : _buildBranchArea(orderedKeys),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        // 首页等没有 AppBar：从阅读器直接返回时要主动恢复 iOS 状态栏文字颜色。
+        value: SystemUiOverlayStyle(
+          statusBarBrightness: Theme.of(context).brightness,
+        ),
+        child: Scaffold(
+          // 悬浮模式必须让页面内容延伸到导航栏下方，否则底栏四周露出的是
+          // Scaffold 背景色，看起来就成了「矩形里套一个胶囊」而非悬浮。
+          extendBody: floatingNav,
+          // 背景铺到窗口边缘，内容统一避让横屏两侧的刘海/系统栏。
+          // 只消费水平 inset，顶部和底部仍由各页面及导航组件处理。
+          body: DuoSideFrame(
+            sideColor: Theme.of(context).colorScheme.surfaceContainer,
+            side: duoSideNav
+                ? _buildDuoSideNav(
+                    orderedKeys: orderedKeys,
+                    selectedIndex: selectedIndex,
+                    l10n: l10n,
+                    labelMode: labelMode,
+                  )
+                : null,
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: ValueListenableBuilder<double>(
+                valueListenable: _navBarHeight,
+                builder: (_, barHeight, _) => _BottomInsetForNestedFab(
+                  // 只在悬浮模式下让位：固定模式底栏不覆盖内容，页面 Scaffold 的
+                  // contentBottom 已减掉底栏高度，再补一次会让 FAB 抬高两次。
+                  barHeight: floatingNav ? barHeight : 0,
+                  child: useSideNav
+                      ? Row(
+                          children: [
+                            _buildSideNavRail(
+                              orderedKeys: orderedKeys,
+                              selectedIndex: selectedIndex,
+                              l10n: l10n,
+                            ),
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant
+                                  .withValues(alpha: 0.6),
+                            ),
+                            Expanded(child: _buildBranchArea(orderedKeys)),
+                          ],
+                        )
+                      : _buildBranchArea(orderedKeys),
+                ),
               ),
             ),
           ),
+          bottomNavigationBar: bar == null
+              ? null
+              : _MeasureHeight(
+                  onHeight: (height) => _navBarHeight.value = height,
+                  child: bar,
+                ),
         ),
-        bottomNavigationBar: bar == null
-            ? null
-            : _MeasureHeight(
-                onHeight: (height) => _navBarHeight.value = height,
-                child: bar,
-              ),
       ),
     );
   }

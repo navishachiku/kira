@@ -154,11 +154,13 @@ class _ProfilePageState extends State<ProfilePage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(hp, 0, hp, AppSpacing.md),
-              child: SettingsSearchEntryBar(
-                onTap: () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  context.pushNamed(AppRoutes.settingsSearch);
-                },
+              child: FoldAwareBar(
+                child: SettingsSearchEntryBar(
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    context.pushNamed(AppRoutes.settingsSearch);
+                  },
+                ),
               ),
             ),
           ),

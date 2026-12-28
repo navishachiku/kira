@@ -99,10 +99,7 @@ Future<void> _handle(HttpRequest request) async {
       _previewPose.value = _poses[request.uri.queryParameters['pose']]!;
       response.write('ok');
     } else if (path == '/__tap' && _preview) {
-      final position = _previewPose.value.display.viewSize.center(Offset.zero);
-      GestureBinding.instance
-        ..handlePointerEvent(PointerDownEvent(pointer: 9, position: position))
-        ..handlePointerEvent(PointerUpEvent(pointer: 9, position: position));
+      _tapCenter();
     } else if (path == '/__shot' && _preview) {
       response.headers.contentType = ContentType('image', 'png');
       response.add(await _previewShot());
@@ -145,6 +142,15 @@ BuildContext? get _navigatorContext {
 
   WidgetsBinding.instance.rootElement?.visitChildren(visit);
   return found;
+}
+
+void _tapCenter() {
+  final position = DuoDisplayService.instance.display.value.viewSize.center(
+    Offset.zero,
+  );
+  GestureBinding.instance
+    ..handlePointerEvent(PointerDownEvent(pointer: 9, position: position))
+    ..handlePointerEvent(PointerUpEvent(pointer: 9, position: position));
 }
 
 Future<String?> _openScene(String scene) async {
@@ -199,7 +205,7 @@ Future<String?> _openScene(String scene) async {
           ),
         ),
       );
-    case 'reader' || 'reader-double' || 'reader-scroll':
+    case 'reader' || 'reader-double' || 'reader-scroll' || 'reader-toolbar':
       push(
         '/reader/sample-1/chapter-1',
         extra: const ReaderExtra(
@@ -208,6 +214,10 @@ Future<String?> _openScene(String scene) async {
           initialPage: 2,
         ),
       );
+      if (scene == 'reader-toolbar') {
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        _tapCenter();
+      }
     default:
       return 'unknown scene: $scene';
   }

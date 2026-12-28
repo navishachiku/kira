@@ -7,7 +7,7 @@ APP=$1
 OUT=$2
 BUNDLE_ID=io.github.caolib.kira
 CONTROL="http://127.0.0.1:${DUO_PORT:-47127}"
-SCENES=(home search ranking detail profile settings dialog reader-scroll reader)
+SCENES=(home search ranking detail profile settings dialog reader-scroll reader reader-toolbar)
 : "${HINGE_DEVICE:?HINGE_DEVICE is required}"
 mkdir -p "$OUT"
 
@@ -61,7 +61,7 @@ sleep 3
 pose closed-portrait close portrait 'Size(466.0, 678.0) false right'
 curl --silent --fail --max-time 20 "$CONTROL/__scene?name=detail"
 shoot closed-portrait
-pose closed-landscape close landscape-left 'Size(678.0, 466.0) false right'
+pose closed-landscape close landscape-left 'Size(678.0, 466.0) false left'
 shoot closed-landscape
 pose book half portrait 'Size(951.0, 669.0) true right'
 shoot book
