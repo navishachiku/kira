@@ -18,10 +18,102 @@ jobs:
     secrets:
       COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
 
+  # xcode-27 排队 15 分钟无机器会被 GitHub 取消；仅此情况重新排队，真实构建失败不重试。
+  queue-check-1:
+    needs: build-ios
+    if: ${{ !cancelled() && needs.build-ios.result != 'success' && needs.build-ios.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios /"
+        run: &queue-check |
+          set -euo pipefail
+          retry=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '
+            [.jobs[] | select(.name | startswith(env.PREFIX))
+              | select(.conclusion != "success" and .conclusion != "skipped")]
+            | length > 0 and all(.[]; .conclusion == "cancelled" and (.steps | length) == 0)')
+          echo "retry=$retry" | tee -a "$GITHUB_OUTPUT"
+
+  build-ios-2:
+    needs: queue-check-1
+    if: ${{ !cancelled() && needs.queue-check-1.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-2:
+    needs: build-ios-2
+    if: ${{ !cancelled() && needs.build-ios-2.result != 'success' && needs.build-ios-2.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-2 /"
+        run: *queue-check
+
+  build-ios-3:
+    needs: queue-check-2
+    if: ${{ !cancelled() && needs.queue-check-2.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-3:
+    needs: build-ios-3
+    if: ${{ !cancelled() && needs.build-ios-3.result != 'success' && needs.build-ios-3.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-3 /"
+        run: *queue-check
+
+  build-ios-4:
+    needs: queue-check-3
+    if: ${{ !cancelled() && needs.queue-check-3.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
   duo-screenshots:
     name: iPhone Duo simulator screenshots
     # xcode-27 机器紧缺：先让 IPA 用，截图排在后面。
-    needs: build-ios
+    needs: [build-ios, build-ios-2, build-ios-3, build-ios-4]
+    if: ${{ !cancelled() && contains(needs.*.result, 'success') }}
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
