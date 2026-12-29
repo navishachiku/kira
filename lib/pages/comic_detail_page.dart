@@ -42,6 +42,7 @@ import '../widgets/download_settings_sheet.dart';
 import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import 'comic_comments_sheet.dart';
+import 'comic_detail/collect_button.dart';
 import 'comic_detail/reading_actions.dart';
 
 part 'comic_detail/comic_detail_actions.dart';
