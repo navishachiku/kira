@@ -20,6 +20,7 @@ import '../utils/group_bookmarks.dart';
 import '../utils/novel_bookmark_store.dart';
 import '../utils/novel_chapter_display.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
@@ -648,7 +649,7 @@ class _NovelBookmarkGroupCard extends StatelessWidget {
             key: ValueKey('novel_bookmark_group_$pathWord'),
             detailsKey: ValueKey('novel_bookmark_details_$pathWord'),
             resumeKey: ValueKey('novel_bookmark_continue_$pathWord'),
-            name: name,
+            name: context.novelText(name),
             cover: EpubLibrary.isBookId(pathWord)
                 ? EpubCover(bookId: pathWord)
                 : CardTheme(
@@ -662,7 +663,7 @@ class _NovelBookmarkGroupCard extends StatelessWidget {
             onDelete: onClear,
             onDetails: onDetails,
             onResume: continueProgress == null ? null : onContinue,
-            chapter: continueProgress?.volumeName ?? '',
+            chapter: context.novelText(continueProgress?.volumeName ?? ''),
             progress: continueProgress == null
                 ? ''
                 : '${_percentLabel(continueProgress!.progress)}%',
@@ -695,7 +696,7 @@ class _NovelBookmarkGroupCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          _chapterLabel(bookmark),
+                          context.novelText(_chapterLabel(bookmark)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium,

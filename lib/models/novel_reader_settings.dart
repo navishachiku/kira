@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_logger.dart';
 import '../utils/json_helpers.dart';
+import '../utils/novel_traditional.dart';
 import 'novel_dialogue_style.dart';
 
 enum NovelReaderTheme { paper, dark, white, green, gray }
@@ -153,6 +154,7 @@ class NovelReaderSettings {
     this.volumeKey = true,
     this.epubOriginalLayout = defaultEpubOriginalLayout,
     this.ignoreBlankParagraphs = defaultIgnoreBlankParagraphs,
+    this.convertToTraditional = defaultConvertToTraditional,
     this.focusModeEnabled = defaultFocusModeEnabled,
     this.focusKeepStatusVisible = defaultFocusKeepStatusVisible,
     this.dialogueEnabled = defaultDialogueEnabled,
@@ -232,6 +234,7 @@ class NovelReaderSettings {
       volumeKey = base.volumeKey,
       epubOriginalLayout = base.epubOriginalLayout,
       ignoreBlankParagraphs = base.ignoreBlankParagraphs,
+      convertToTraditional = base.convertToTraditional,
       focusModeEnabled = base.focusModeEnabled,
       focusKeepStatusVisible = base.focusKeepStatusVisible,
       dialogueEnabled = base.dialogueEnabled,
@@ -268,6 +271,9 @@ class NovelReaderSettings {
   /// 网译源 txt 常以空行分隔段落；默认保留空行，开启后仅隐藏显示，
   /// 源数据与段落下标不变。
   static const defaultIgnoreBlankParagraphs = false;
+
+  /// 简体转繁体只改变显示，不改变缓存、进度与书签里的原文。
+  static const defaultConvertToTraditional = false;
 
   /// EPUB 固定版式：按原书版面显示，而不是重排为可调字号的正文。
   /// 仅对支持固定版式的 EPUB 生效，普通 EPUB 保持重排。
@@ -314,6 +320,9 @@ class NovelReaderSettings {
 
   /// 隐藏正文里的空白段落（仅影响显示，不改变段落下标与锚点身份）。
   final bool ignoreBlankParagraphs;
+
+  /// 把简体小说显示为繁体；繁体原文保持不变。
+  final bool convertToTraditional;
 
   /// 专注模式开关：开启后上下各加一条半透明黑遮罩。
   final bool focusModeEnabled;
@@ -444,6 +453,8 @@ class NovelReaderSettings {
       epubOriginalLayout: jsonBool(json, 'epubOriginalLayout'),
       // 旧记录没有该键时保持默认（保留空行）。
       ignoreBlankParagraphs: jsonBool(json, 'ignoreBlankParagraphs'),
+      // 旧记录没有该键时保持原文。
+      convertToTraditional: jsonBool(json, 'convertToTraditional'),
       // 旧记录没有专注模式各键时：默认关闭、默认区域与浓度。
       focusModeEnabled: jsonBool(json, 'focusModeEnabled'),
       focusKeepStatusVisible: jsonBool(json, 'focusKeepStatusVisible'),
@@ -496,6 +507,7 @@ class NovelReaderSettings {
     'volumeKey': volumeKey,
     'epubOriginalLayout': epubOriginalLayout,
     'ignoreBlankParagraphs': ignoreBlankParagraphs,
+    'convertToTraditional': convertToTraditional,
     'focusModeEnabled': focusModeEnabled,
     'focusKeepStatusVisible': focusKeepStatusVisible,
     'dialogueEnabled': dialogueEnabled,
@@ -523,6 +535,7 @@ class NovelReaderSettings {
     bool? volumeKey,
     bool? epubOriginalLayout,
     bool? ignoreBlankParagraphs,
+    bool? convertToTraditional,
     bool? focusModeEnabled,
     bool? focusKeepStatusVisible,
     bool? dialogueEnabled,
@@ -564,6 +577,7 @@ class NovelReaderSettings {
       epubOriginalLayout: epubOriginalLayout ?? this.epubOriginalLayout,
       ignoreBlankParagraphs:
           ignoreBlankParagraphs ?? this.ignoreBlankParagraphs,
+      convertToTraditional: convertToTraditional ?? this.convertToTraditional,
       focusModeEnabled:
           focusModeEnabled ??
           (mode == NovelReaderMode.paged && this.mode != NovelReaderMode.paged
@@ -609,7 +623,15 @@ class NovelReaderSettings {
   /// 每次读取当前 prefs，因此导入/重置后无需额外 reload 内存副本。
   static Future<NovelReaderSettings> load({
     Future<SharedPreferences>? prefs,
-  }) => _enqueue(() async {
+  }) async {
+    final settings = await _load(prefs);
+    NovelTraditional.instance.enabled = settings.convertToTraditional;
+    return settings;
+  }
+
+  static Future<NovelReaderSettings> _load(
+    Future<SharedPreferences>? prefs,
+  ) => _enqueue(() async {
     final preferences = await (prefs ?? SharedPreferences.getInstance());
     try {
       final raw = preferences.get(storageKey);
@@ -634,12 +656,15 @@ class NovelReaderSettings {
     }
   });
 
-  Future<void> save({Future<SharedPreferences>? prefs}) => _enqueue(() async {
-    final preferences = await (prefs ?? SharedPreferences.getInstance());
-    if (!await preferences.setString(storageKey, jsonEncode(toJson()))) {
-      throw StateError('Novel reader settings persistence failed');
-    }
-  });
+  Future<void> save({Future<SharedPreferences>? prefs}) {
+    NovelTraditional.instance.enabled = convertToTraditional;
+    return _enqueue(() async {
+      final preferences = await (prefs ?? SharedPreferences.getInstance());
+      if (!await preferences.setString(storageKey, jsonEncode(toJson()))) {
+        throw StateError('Novel reader settings persistence failed');
+      }
+    });
+  }
 
   // 快速拖动字号滑块时，慢写入不能在较新设置之后才落盘。
   static Future<T> _enqueue<T>(Future<T> Function() action) {
@@ -684,6 +709,7 @@ class NovelReaderSettings {
       volumeKey == other.volumeKey &&
       epubOriginalLayout == other.epubOriginalLayout &&
       ignoreBlankParagraphs == other.ignoreBlankParagraphs &&
+      convertToTraditional == other.convertToTraditional &&
       focusModeEnabled == other.focusModeEnabled &&
       focusKeepStatusVisible == other.focusKeepStatusVisible &&
       dialogueEnabled == other.dialogueEnabled &&
@@ -721,6 +747,7 @@ class NovelReaderSettings {
       lightDialogueStyle,
       darkDialogueStyle,
       epubOriginalLayout,
+      convertToTraditional,
     ),
   );
 }

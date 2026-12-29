@@ -19,6 +19,7 @@ import '../theme/app_typography.dart';
 import '../utils/app_logger.dart';
 import '../utils/novel_bookmark_store.dart';
 import '../utils/novel_chapter_display.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/toast.dart';
 import '../widgets/book_brief.dart';
 import '../widgets/comic_info_chips.dart';
@@ -573,7 +574,7 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
           title: Text(
             _manageVolumes
                 ? l10n.selectedCount(selectedBooks.length, l10n.novelVolumeUnit)
-                : group.title,
+                : context.novelText(group.title),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -733,7 +734,7 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
                   final book = booksById[item.id]!;
                   return ChapterCard(
                     key: ValueKey(book.id),
-                    name: item.name,
+                    name: context.novelText(item.name),
                     subtitle: item.subtitle,
                     isSelected: item.isSelected,
                     isLastRead: resumeBook?.id == book.id,

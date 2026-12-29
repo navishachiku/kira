@@ -7,6 +7,7 @@ import 'package:system_fonts/system_fonts.dart';
 import '../api/ai_api.dart';
 import '../backup/backup_category.dart';
 import '../backup/backup_error.dart';
+import '../models/novel_reader_settings.dart';
 import '../models/user_manager.dart';
 import '../repositories/epub_grouping_store.dart';
 import 'app_logger.dart';
@@ -55,6 +56,11 @@ Future<void> reloadRuntimeSettings({
     );
   }
   if (settings) {
+    await _reloadStep(
+      'novel_reader_settings',
+      NovelReaderSettings.load,
+      strict: strict,
+    );
     await _reloadStep(
       'epub_grouping',
       () => EpubGroupingStore().reloadFromPrefs(),

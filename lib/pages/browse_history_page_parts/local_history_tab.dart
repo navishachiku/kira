@@ -449,11 +449,14 @@ class _LocalHistoryCard extends ConsumerWidget {
     }
     final location = novel == null
         ? chapter
-        : novelHistoryLocation(
-            bookName: title,
-            volumeName: volume,
-            chapterName: chapter,
+        : context.novelText(
+            novelHistoryLocation(
+              bookName: title,
+              volumeName: volume,
+              chapterName: chapter,
+            ),
           );
+    if (novel != null) title = context.novelText(title);
     final updatedAt = novel?.updatedAt ?? comic?.updatedAt;
     final progress = novel == null
         ? (comic != null && comic.totalPage > 0

@@ -32,6 +32,7 @@ import '../utils/app_platform.dart';
 import '../utils/novel_bookmark_store.dart';
 import '../utils/novel_chapter_display.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/novel_tts/novel_tts_controller.dart';
 import '../utils/novel_tts/novel_tts_settings.dart';
 import '../utils/reader_system_ui.dart';
@@ -771,7 +772,7 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
           epubLayout != null &&
           _settings.epubOriginalLayout &&
           NovelReaderOriginalEpub.supported;
-      if (!preferOriginal) await _prepareDialogueContent(content);
+      final entries = await _prepareEntries(content, dialogue: !preferOriginal);
       if (!_active(session) || request != _request) return;
       _volumeDetails[volume] = content.detail;
       // 卷栈以当前卷起步；滚动模式下可原位追加下一卷 / 拼接上一卷。
@@ -779,7 +780,7 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
         volumeId: volume,
         volumeName: content.detail.volume.name,
         document: NovelReaderDocument(
-          content.entries,
+          entries,
           ignoreBlankParagraphs:
               !preferOriginal && _settings.ignoreBlankParagraphs,
         ),
@@ -872,7 +873,14 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
       volumeId: volume.id.isEmpty ? _volumeId : volume.id,
       volumeName: volume.name,
       chapterName: detail.toc == null
-          ? document.paragraphAt(location.itemIndex).entry.name
+          // 显示可能已转成繁体，进度始终保存原章名。
+          ? content.entries
+                    .where(
+                      (entry) => entry.entryIndex == location.anchor.entryIndex,
+                    )
+                    .firstOrNull
+                    ?.name ??
+                ''
           : epubChapterName(
               detail,
               entryIndex: location.anchor.entryIndex,
@@ -1082,7 +1090,7 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
       context: context,
       useSafeArea: false,
       builder: (_) => NovelReaderIllustrations(
-        volumeName: detail.volume.name,
+        volumeName: NovelTraditional.instance.text(detail.volume.name),
         illustrations: illustrations,
         loadBytes: (url) =>
             _source.loadImageBytes(_pathWord, detail.volume.id, url),
@@ -1180,12 +1188,35 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
     );
   }
 
-  Future<void> _prepareDialogueContent(NovelVolumeContent content) async {
-    while (!_disposed && _settings.dialogueEnabled) {
+  /// 返回用于显示的正文（按设置转换简繁），并预热对应的对白缓存。
+  Future<List<NovelReaderEntry>> _prepareEntries(
+    NovelVolumeContent content, {
+    bool dialogue = true,
+  }) async {
+    while (true) {
+      final convert = _settings.convertToTraditional;
       final quotes = _settings.dialogueQuotes;
-      await novelDialogueCache.prepare(content.entries, quotes: quotes);
-      // 预热期间设置可能已提交，换卷时也要使用新的选择。
-      if (quotes == _settings.dialogueQuotes) return;
+      final colored = _settings.dialogueEnabled;
+      var entries = content.entries;
+      if (convert) {
+        try {
+          entries = await NovelTraditional.convertEntries(entries);
+        } catch (error, stack) {
+          // 词库读取失败不能妨碍阅读，退回原文。
+          _warn(error, stack, 'traditional.convert');
+        }
+      }
+      if (dialogue && colored) {
+        await novelDialogueCache.prepare(entries, quotes: quotes);
+      }
+      // 准备期间设置可能已提交，换卷时也要使用新的选择。
+      if (_disposed ||
+          convert == _settings.convertToTraditional &&
+              (!dialogue ||
+                  colored == _settings.dialogueEnabled &&
+                      quotes == _settings.dialogueQuotes)) {
+        return entries;
+      }
     }
   }
 
@@ -1246,18 +1277,45 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
         (_epubLayout != null &&
             _settings.epubOriginalLayout &&
             NovelReaderOriginalEpub.supported);
-    if (!original &&
+    final converting =
+        settings.convertToTraditional != _settings.convertToTraditional;
+    final coloring =
+        !original &&
         settings.dialogueEnabled &&
         !settings.dialogueQuotes.isEmpty &&
-        (switchingLayout ||
+        (converting ||
+            switchingLayout ||
             !_settings.dialogueEnabled ||
-            settings.dialogueQuotes != _settings.dialogueQuotes)) {
+            settings.dialogueQuotes != _settings.dialogueQuotes);
+    // 按卷 id 存放转换后的正文；未切换简繁时为空，沿用现有内容。
+    var converted = <String, List<NovelReaderEntry>>{};
+    if (converting || coloring) {
       int contentRevision;
       do {
         contentRevision = _contentRevision;
-        await novelDialogueCache.prepare([
-          for (final content in _stackContents.values) ...content.entries,
-        ], quotes: settings.dialogueQuotes);
+        try {
+          converted = {
+            if (converting)
+              for (final MapEntry(:key, value: content)
+                  in _stackContents.entries.toList())
+                key: settings.convertToTraditional
+                    ? await NovelTraditional.convertEntries(content.entries)
+                    : content.entries,
+          };
+        } catch (error, stack) {
+          _warn(error, stack, 'traditional.convert');
+          if (mounted && _active(session) && revision == _settingsRevision) {
+            showToast(context, error.toString(), isError: true);
+          }
+          return;
+        }
+        if (!_active(session) || revision != _settingsRevision) return;
+        if (coloring) {
+          await novelDialogueCache.prepare([
+            for (final volume in _stackVolumes)
+              ...converted[volume.volumeId] ?? volume.document.source,
+          ], quotes: settings.dialogueQuotes);
+        }
         if (!_active(session) || revision != _settingsRevision) return;
       } while (contentRevision != _contentRevision);
     }
@@ -1265,13 +1323,14 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
     // 切换阅读模式：以当前位置为锚点，新视图接管后进度与落点连续。
     final anchor = switchingLayout && _preserveLayoutLanding
         ? _target
-        : switchingLayout || settings.mode != _settings.mode
+        : switchingLayout || converting || settings.mode != _settings.mode
         ? (_viewerLocation?.anchor ?? _location?.anchor)
         : null;
     // 空行显隐改变文档形状：以当前位置为落点重建，锚点身份不变。
     // 连续阅读的卷栈逐卷重建，已追加的下一卷不会被丢掉。
     final reflow =
         switchingLayout ||
+        converting ||
         !original &&
             settings.ignoreBlankParagraphs != _settings.ignoreBlankParagraphs;
     final current = _document;
@@ -1291,6 +1350,7 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
         for (var index = 0; index < _stackVolumes.length; index++) {
           _stackVolumes[index] = _stackVolumes[index].rebuilt(
             ignoreBlankParagraphs: !original && settings.ignoreBlankParagraphs,
+            source: converted[_stackVolumes[index].volumeId],
           );
         }
         _stack = NovelReaderStack(List.of(_stackVolumes));
@@ -1306,6 +1366,9 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
       }
       _updateEpubWindow();
     });
+    if (converting) {
+      if (_stack case final stack?) _syncContinuousDocumentToTts(stack);
+    }
     _setScreenOn(settings.keepScreenOn);
     _updateVolumeIntercept();
     unawaited(

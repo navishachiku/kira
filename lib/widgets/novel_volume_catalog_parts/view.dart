@@ -227,13 +227,14 @@ extension _NovelCatalogView on _NovelVolumeCatalogState {
           : Radius.zero,
     );
     final title = isVolume
-        ? volume.name
+        ? context.novelText(volume.name)
         : isIllustrations
         ? l10n.novelReaderIllustration
         : _chapterTitle(context, row);
     final subtitle = isVolume
         ? [
-            if (volume.subtitle?.isNotEmpty == true) volume.subtitle!,
+            if (volume.subtitle?.isNotEmpty == true)
+              context.novelText(volume.subtitle!),
             if (detail != null)
               l10n.novelDetailChapterCount(_chapters(detail).length),
           ].join(' · ')

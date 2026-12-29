@@ -1286,6 +1286,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('convert to traditional is reachable without unfolding', (
+    tester,
+  ) async {
+    var latest = const NovelReaderSettings();
+    await _mount(tester, onChanged: (value) => latest = value);
+    await _tapVisible(tester, 'novel-convert-traditional');
+    expect(latest.convertToTraditional, isTrue);
+    await _tapVisible(tester, 'novel-convert-traditional');
+    expect(latest.convertToTraditional, isFalse);
+  });
+
   testWidgets('ignore blank paragraphs toggles and persists', (tester) async {
     var latest = const NovelReaderSettings();
     await _mount(tester, onChanged: (value) => latest = value);

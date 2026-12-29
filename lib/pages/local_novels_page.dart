@@ -18,6 +18,7 @@ import '../theme/app_spacing.dart';
 import '../utils/app_logger.dart';
 import '../utils/cover_brightness_filter.dart';
 import '../utils/novel_download_manager.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/toast.dart';
 import '../widgets/duo_display_scope.dart';
 import '../widgets/local_content_list_page.dart';
@@ -75,6 +76,8 @@ class _LocalNovelsPageState extends ConsumerState<LocalNovelsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // 条目名称在 NovelLocalContentEntry 里转换，开关变化时需重建列表。
+    NovelTextScope.watch(context);
     return LocalContentListPage(
       embedded: widget.embedded,
       asSliver: widget.asSliver,
@@ -116,7 +119,7 @@ class NovelLocalContentEntry implements LocalContentEntry {
   String get pathWord => _info.pathWord;
 
   @override
-  String get name => _info.name;
+  String get name => NovelTraditional.instance.text(_info.name);
 
   @override
   String? get coverPath => _info.coverPath;
@@ -129,7 +132,9 @@ class NovelLocalContentEntry implements LocalContentEntry {
     final authors = _info.book.authors
         .map((author) => author.name)
         .where((name) => name.trim().isNotEmpty);
-    return authors.isNotEmpty ? authors.join(' / ') : _info.pathWord;
+    return authors.isNotEmpty
+        ? NovelTraditional.instance.text(authors.join(' / '))
+        : _info.pathWord;
   }
 
   @override
@@ -483,7 +488,7 @@ class _LocalNovelDetailPageState extends ConsumerState<LocalNovelDetailPage> {
         final info = local.downloaded[volume.id];
         final needsRepair = info?.needsRepair == true;
         final card = ChapterCard(
-          name: volume.name,
+          name: context.novelText(volume.name),
           subtitle: needsRepair
               ? l10n.novelDownloadNeedsRepair
               : info == null || info.total <= 1
@@ -533,7 +538,7 @@ class _LocalNovelDetailPageState extends ConsumerState<LocalNovelDetailPage> {
                   _selectedVolumeIds.length,
                   l10n.novelVolumeUnit,
                 )
-              : book.name,
+              : context.novelText(book.name),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

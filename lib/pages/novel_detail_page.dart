@@ -23,6 +23,7 @@ import '../theme/app_typography.dart';
 import '../utils/app_logger.dart';
 import '../utils/cover_brightness_filter.dart';
 import '../utils/download_manager.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/app_hero.dart';
@@ -712,7 +713,7 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
       appBar: AppBar(
         automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
-          book?.name ?? l10n.novelTitle,
+          book == null ? l10n.novelTitle : context.novelText(book.name),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

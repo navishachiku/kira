@@ -10,6 +10,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/cover_brightness_filter.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/time_format.dart';
 import 'app_hero.dart';
 import 'comic_card_surface.dart';
@@ -147,8 +148,9 @@ class NovelBookCard extends StatelessWidget {
     final blankMetaLine = ExcludeSemantics(
       child: Text(' ', maxLines: 1, style: metaStyle, strutStyle: metaStrut),
     );
-    final meta =
-        subtitle ?? book.authors.map((author) => author.name).join(' / ');
+    final meta = context.novelText(
+      subtitle ?? book.authors.map((author) => author.name).join(' / '),
+    );
     final coverWidget = _buildHero(cover ?? NovelCover(url: book.cover));
     final selection = selected;
     final card = InkWell(
@@ -174,7 +176,7 @@ class NovelBookCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            book.name,
+            context.novelText(book.name),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: titleStyle,
@@ -210,11 +212,11 @@ class NovelBookCard extends StatelessWidget {
             blankMetaLine,
           if (footerText case final text?)
             Tooltip(
-              message: footerLabel ?? text,
+              message: context.novelText(footerLabel ?? text),
               triggerMode: TooltipTriggerMode.manual,
               excludeFromSemantics: true,
               child: Text(
-                text,
+                context.novelText(text),
                 semanticsLabel: footerLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -273,7 +275,9 @@ class NovelProgressCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    progress.name.isEmpty ? progress.pathWord : progress.name,
+                    progress.name.isEmpty
+                        ? progress.pathWord
+                        : context.novelText(progress.name),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
@@ -281,7 +285,7 @@ class NovelProgressCard extends StatelessWidget {
                   if (location.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      location,
+                      context.novelText(location),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.meta(

@@ -4695,6 +4695,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelReaderKeepScreenOn => '阅读时屏幕常亮';
 
   @override
+  String get novelReaderConvertTraditional => '简体转繁体';
+
+  @override
+  String get novelReaderConvertTraditionalDesc =>
+      '正文、书名与章节名以繁体显示；繁体原文不变，进度与书签不受影响';
+
+  @override
   String get novelReaderIgnoreBlankParagraphs => '隐藏空白段落';
 
   @override
@@ -9615,6 +9622,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get novelReaderKeepScreenOn => '閱讀時螢幕常亮';
+
+  @override
+  String get novelReaderConvertTraditional => '簡體轉繁體';
+
+  @override
+  String get novelReaderConvertTraditionalDesc =>
+      '內文、書名與章節名以繁體顯示；繁體原文不變，進度與書籤不受影響';
 
   @override
   String get novelReaderIgnoreBlankParagraphs => '隱藏空白段落';

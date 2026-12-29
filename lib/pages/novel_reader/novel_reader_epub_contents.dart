@@ -4,6 +4,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../../models/novel_reader_rich.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/novel_traditional.dart';
 import 'novel_reader_document.dart';
 
 class NovelReaderEpubContents extends StatelessWidget {
@@ -66,7 +67,7 @@ class NovelReaderEpubContents extends StatelessWidget {
                           AppSpacing.sm * item.depth.clamp(0, 4),
                       end: AppSpacing.md,
                     ),
-                    title: Text(item.title),
+                    title: Text(context.novelText(item.title)),
                     onTap: () => Navigator.of(context).pop(item.target),
                   ),
                 );

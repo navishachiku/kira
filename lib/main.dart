@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show FlutterError, LicenseEntryWithLineBreaks, LicenseRegistry, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'package:system_fonts/system_fonts.dart';
 import 'api/copy_settings_auto_updater.dart';
 import 'backup/backup_auto_sync.dart';
 import 'l10n/app_localizations.dart';
+import 'models/novel_reader_settings.dart';
 import 'models/theme_settings.dart';
 import 'models/user_manager.dart';
 import 'pages/backup/backup_labels.dart';
@@ -39,6 +41,7 @@ import 'utils/font_manager.dart';
 import 'utils/kira_links.dart';
 import 'utils/network_proxy.dart';
 import 'utils/novel_download_manager.dart';
+import 'utils/novel_traditional.dart';
 import 'utils/settings_backup.dart';
 import 'utils/update_package_cache.dart';
 import 'widgets/app_sheet.dart';
@@ -183,6 +186,12 @@ void _installProcessErrorHandlers() {
 }
 
 Future<void> _bootstrap() async {
+  // 简转繁词库不是 pub 依赖，许可需手动登记到许可页。
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'OpenCC',
+    ], await rootBundle.loadString('assets/opencc/LICENSE'));
+  });
   await AppLogger.instance.init();
   await _startupStep('user_manager', () => UserManager().init());
   await _startupStep('network_proxy', NetworkProxy.init);
@@ -202,6 +211,8 @@ Future<void> _bootstrap() async {
       ),
     );
   }
+  // 小说列表的简转繁跟随阅读设置，词库在后台加载，不挡首帧。
+  unawaited(_startupStep('novel_reader_settings', NovelReaderSettings.load));
   final novelDownloads = NovelDownloadManager();
   // 离线库可能包含大量小说文件：恢复队列、探测清单与自动续传都不该挡在
   // 首帧之前，否则开屏白屏时长随用户下载量线性增长。首帧渲染完再跑。
@@ -748,7 +759,7 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
       ),
       child: DuoDisplayRoot(
         display: DuoDisplayService.instance.display,
-        child: child ?? const SizedBox.shrink(),
+        child: NovelTextScope(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

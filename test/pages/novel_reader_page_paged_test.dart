@@ -25,9 +25,11 @@ import 'package:kira/providers/novel_providers.dart';
 import 'package:kira/repositories/epub_library.dart';
 import 'package:kira/repositories/novel_repository.dart';
 import 'package:kira/theme/novel_reader_theme.dart';
+import 'package:kira/utils/chinese_converter.dart';
 import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/novel_bookmark_store.dart';
 import 'package:kira/utils/novel_reading_store.dart';
+import 'package:kira/utils/novel_traditional.dart';
 import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/novel_page_curl.dart';
 import 'package:kira/widgets/reader_status_overlay.dart';
@@ -1374,6 +1376,85 @@ void main() {
         },
       );
     }
+  }
+
+  for (final paged in [false, true]) {
+    testWidgets('简体转繁体可即时切换，位置不变且进度保存原文（paged=$paged）', (tester) async {
+      ChineseConverter.instance = ChineseConverter.parse(
+        File('assets/opencc/s2tw.txt').readAsStringSync(),
+      );
+      addTearDown(() {
+        NovelTraditional.instance.enabled = false;
+        ChineseConverter.instance = null;
+      });
+      final base = _volume(
+        entryTexts: [
+          for (var entry = 0; entry < 3; entry++)
+            [for (var i = 0; i < 60; i++) '头发$entry-$i后来'],
+        ],
+      );
+      final entries = [
+        for (final entry in base.entries)
+          NovelReaderEntry(
+            entryIndex: entry.entryIndex,
+            entry: NovelContentEntry(
+              name: '第${entry.entryIndex}章 开始',
+              contentType: 1,
+            ),
+            paragraphs: entry.paragraphs,
+          ),
+      ];
+      repository = _Repository({
+        'v1': NovelVolumeContent(detail: base.detail, entries: entries),
+      });
+      await _mount(tester, repository: repository, store: store, paged: paged);
+      await _slideTo(tester, 100);
+      NovelReaderLocation location() => paged
+          ? _pagedLocation(tester)
+          : tester
+                .state<NovelReaderViewportState>(
+                  find.byType(NovelReaderViewport),
+                )
+                .currentLocation!;
+      final before = location();
+      expect(find.textContaining('头发1-', findRichText: true), findsWidgets);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _dismissSheet(tester);
+      expect(find.textContaining('头发', findRichText: true), findsNothing);
+      expect(find.textContaining('頭髮1-', findRichText: true), findsWidgets);
+      expect(find.textContaining('第1章 開始'), findsWidgets);
+      expect(location().itemIndex, before.itemIndex);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _dismissSheet(tester);
+      expect(find.textContaining('頭髮', findRichText: true), findsNothing);
+      expect(location().itemIndex, before.itemIndex);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _remove(tester);
+      expect(store.writes, isNotEmpty);
+      expect(store.writes.last.chapterName, '第1章 开始');
+
+      // 重新打开时直接以繁体显示，仍停在原处。
+      await _mount(
+        tester,
+        repository: repository,
+        store: store,
+        resume: true,
+        settings: NovelReaderSettings(
+          mode: paged ? NovelReaderMode.paged : NovelReaderMode.scroll,
+          convertToTraditional: true,
+        ),
+      );
+      expect(find.textContaining('頭髮1-', findRichText: true), findsWidgets);
+      expect(find.textContaining('头发', findRichText: true), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _remove(tester);
+    });
   }
 
   testWidgets('switching scroll to paged keeps the reading position', (

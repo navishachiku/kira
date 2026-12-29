@@ -18,6 +18,7 @@ import '../utils/app_logger.dart';
 import '../utils/app_update.dart';
 import '../utils/novel_chapter_display.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/reading_history.dart';
 import '../utils/remote_notice_service.dart';
 import '../utils/screen_layout.dart';

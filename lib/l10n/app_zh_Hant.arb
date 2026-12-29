@@ -2768,6 +2768,8 @@
   "novelReaderDialogueLowContrast": "對白與背景對比度較低",
   "novelReaderDialoguePreviewText": "「聽。」她推開窗。『是風嗎？』“是汽笛。”樓下有人喊：\"末班車來了！\"\n「故事裡還有『未說完的話』，我們繼續吧。」\n街燈亮起，遠處傳來列車經過的聲音，像一段熟悉的旋律。\n『等到天亮，我們就一起出發。』\n「如果路上迷失方向，\n就記住窗邊這盞燈，我會在這裡等你回來。」\n她合上書，笑著望向窗外。她說：「這一句尚未結束……",
   "novelReaderKeepScreenOn": "閱讀時螢幕常亮",
+  "novelReaderConvertTraditional": "簡體轉繁體",
+  "novelReaderConvertTraditionalDesc": "內文、書名與章節名以繁體顯示；繁體原文不變，進度與書籤不受影響",
   "novelReaderIgnoreBlankParagraphs": "隱藏空白段落",
   "novelReaderIgnoreBlankParagraphsDenseHint": "可以適當增大段距以免文字過於密集",
   "novelReaderFocusMode": "專注模式",

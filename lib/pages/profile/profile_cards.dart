@@ -150,7 +150,9 @@ extension _ProfileCards on _ProfilePageState {
       leading: const _SettingIcon(icon: Icons.auto_stories_rounded),
       title: Text(l10n.continueReadingNovel),
       subtitle: _continueSubtitle(
-        name: location.isEmpty ? book.trim() : '${book.trim()} · $location',
+        name: context.novelText(
+          location.isEmpty ? book.trim() : '${book.trim()} · $location',
+        ),
         progress: '${_novelPercent(progress.progress)}%',
         tt: tt,
         cs: cs,

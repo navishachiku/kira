@@ -123,7 +123,9 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
 
   Widget _buildHeader() {
     final l10n = AppLocalizations.of(context)!;
-    final bookName = _content?.detail.book.name ?? _fallbackName;
+    final bookName = context.novelText(
+      _content?.detail.book.name ?? _fallbackName,
+    );
     final isBookmarked = _bookmarksLoaded && _isBookmarked;
     final back = IconButton(
       key: const ValueKey('novel-reader-back'),
@@ -244,7 +246,12 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
       return NovelReaderOriginalEpub(
         key: ValueKey((request, jump)),
         entry: entry,
-        load: () => source.loadOriginalDocument(path, layout, entry),
+        load: () async {
+          final page = await source.loadOriginalDocument(path, layout, entry);
+          return _settings.convertToTraditional
+              ? page.withHtml(await NovelTraditional.convertHtml(page.html))
+              : page;
+        },
         layout: layout,
         target: _target,
         document: document,
@@ -408,7 +415,8 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
     final document = _document;
     final item = _location?.itemIndex ?? 0;
     if (document == null || document.itemCount == 0) {
-      return _accessDetail?.volume.name ?? l10n.novelReaderTitle;
+      final volume = _accessDetail?.volume.name;
+      return volume == null ? l10n.novelReaderTitle : context.novelText(volume);
     }
     final paragraph = document.paragraphAt(item);
     final detail = _currentVolumeDetail;
@@ -418,7 +426,7 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
         entryIndex: paragraph.entry.entryIndex,
         paragraphIndex: paragraph.paragraphIndex,
       );
-      return chapter.isEmpty ? detail.volume.name : chapter;
+      return context.novelText(chapter.isEmpty ? detail.volume.name : chapter);
     }
     return paragraph.entry.name.isEmpty
         ? l10n.novelReaderUnnamedChapter(document.entrySlotFor(item) + 1)

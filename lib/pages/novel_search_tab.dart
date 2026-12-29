@@ -15,6 +15,7 @@ import '../routing/branch_activation.dart';
 import '../theme/app_icon_sizes.dart';
 import '../theme/app_spacing.dart';
 import '../utils/app_logger.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/screen_layout.dart';
 import '../widgets/back_to_top_button.dart';
 import '../widgets/branch_bottom_slack.dart';
@@ -334,7 +335,7 @@ class _NovelSearchTabState extends ConsumerState<NovelSearchTab>
     ),
     for (final theme in _themes)
       FilterChipOption(
-        label: theme.name,
+        label: context.novelText(theme.name),
         value: theme.pathWord,
         selected: _theme == theme.pathWord,
       ),

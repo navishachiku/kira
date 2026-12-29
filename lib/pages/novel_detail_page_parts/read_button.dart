@@ -7,9 +7,9 @@ extension _NovelDetailReadButtonPart on _NovelDetailPageState {
     final continuing = _hasLocalResume || _remoteVolumeId != null;
     // 按用户要求：按钮不显示「继续阅读/开始阅读」与章节名，
     // 单行显示卷名和百分比（不带「本卷」前缀）；图标与漫画详情页续读按钮一致。
-    final volumeName = continuing
-        ? (_resumeVolumeName ?? '')
-        : _volumes.firstOrNull?.name ?? '';
+    final volumeName = context.novelText(
+      continuing ? (_resumeVolumeName ?? '') : _volumes.firstOrNull?.name ?? '',
+    );
     final percent = continuing ? _resumePercent : null;
     final progressLabel = percent == null ? null : '$percent%';
 

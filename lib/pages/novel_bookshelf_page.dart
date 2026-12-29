@@ -24,6 +24,7 @@ import '../utils/bookshelf_read_state.dart';
 import '../utils/bookshelf_refresh.dart';
 import '../utils/network_error.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
@@ -609,7 +610,7 @@ class _NovelBookshelfPageState extends ConsumerState<NovelBookshelfPage>
             ),
             title: Text(l10n.novelUncollect),
             subtitle: Text(
-              book.name,
+              context.novelText(book.name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

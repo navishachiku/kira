@@ -7,6 +7,7 @@ import '../pages/comic_detail_page.dart'
 import '../theme/app_icon_sizes.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import '../utils/novel_traditional.dart';
 import 'comic_info_chips.dart';
 import 'duo_display_scope.dart';
 
@@ -48,7 +49,7 @@ class LocalNovelDetailHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  context.novelText(title),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -64,7 +65,7 @@ class LocalNovelDetailHeader extends StatelessWidget {
                       for (final author in authors)
                         InfoChip(
                           icon: Icons.person_outline,
-                          label: author,
+                          label: context.novelText(author),
                           color: cs.primaryContainer,
                           textColor: cs.onPrimaryContainer,
                         ),
@@ -161,7 +162,7 @@ class LocalNovelResumeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = [
-      locationName,
+      context.novelText(locationName),
       if (_percent case final percent?) '$percent%',
     ].where((part) => part.isNotEmpty).join(' · ');
     final text = label.isEmpty

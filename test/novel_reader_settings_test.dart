@@ -362,6 +362,23 @@ void main() {
     );
   });
 
+  test('convert to traditional round-trips and defaults off', () {
+    const enabled = NovelReaderSettings(convertToTraditional: true);
+    expect(NovelReaderSettings.fromJson(enabled.toJson()), enabled);
+    expect(enabled.copyWith(fontSize: 30).convertToTraditional, isTrue);
+    expect(
+      enabled
+          .upsertCustomTheme(const NovelReaderCustomTheme(id: 'a', name: 'a'))
+          .convertToTraditional,
+      isTrue,
+    );
+    expect(enabled, isNot(const NovelReaderSettings()));
+    expect(
+      NovelReaderSettings.fromJson(const {}).convertToTraditional,
+      isFalse,
+    );
+  });
+
   test('realistic page turn persists and survives unrelated copies', () async {
     for (final realistic in [true, false]) {
       final settings = NovelReaderSettings(

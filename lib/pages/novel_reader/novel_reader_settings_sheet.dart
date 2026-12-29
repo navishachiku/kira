@@ -139,6 +139,17 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
     final l10n = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
     final original = widget.showEpubLayout && _settings.epubOriginalLayout;
+    final traditional = SettingsSection(
+      child: SwitchListTile.adaptive(
+        key: const ValueKey('novel-convert-traditional'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.novelReaderConvertTraditional),
+        subtitle: Text(l10n.novelReaderConvertTraditionalDesc),
+        value: _settings.convertToTraditional,
+        onChanged: (value) =>
+            _change(_settings.copyWith(convertToTraditional: value)),
+      ),
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -163,6 +174,7 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
+          if (original) traditional,
           if (!original) ...[
             SegmentedButton<NovelReaderMode>(
               showSelectedIcon: false,
@@ -183,6 +195,8 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
               onSelectionChanged: (selection) =>
                   _change(_settings.copyWith(mode: selection.first)),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            traditional,
             const SizedBox(height: AppSpacing.sm),
             SettingsSection(
               child: ListTile(

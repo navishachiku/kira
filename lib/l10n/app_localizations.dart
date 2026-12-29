@@ -8519,6 +8519,18 @@ abstract class AppLocalizations {
   /// **'阅读时屏幕常亮'**
   String get novelReaderKeepScreenOn;
 
+  /// No description provided for @novelReaderConvertTraditional.
+  ///
+  /// In zh, this message translates to:
+  /// **'简体转繁体'**
+  String get novelReaderConvertTraditional;
+
+  /// No description provided for @novelReaderConvertTraditionalDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文、书名与章节名以繁体显示；繁体原文不变，进度与书签不受影响'**
+  String get novelReaderConvertTraditionalDesc;
+
   /// No description provided for @novelReaderIgnoreBlankParagraphs.
   ///
   /// In zh, this message translates to:
