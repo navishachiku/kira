@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kira/pages/comic_detail/reading_actions.dart';
 import 'package:kira/utils/duo_display.dart';
 import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/fold_aware_grid.dart';
@@ -25,6 +26,14 @@ const _book = DuoDisplay(
   foldBounds: Rect.fromLTWH(455.5, 0, 40, 669),
   halfOpened: true,
   occlusions: [Rect.fromLTWH(867, 0, 84, 120)],
+);
+
+/// 通话、播放等实时活动会撑高侧栏顶部的系统占用区。
+DuoDisplay _innerWithStatus(double height) => DuoDisplay(
+  viewSize: const Size(951, 669),
+  barEdge: DuoBarEdge.right,
+  foldBounds: const Rect.fromLTWH(455.5, 0, 40, 669),
+  occlusions: [Rect.fromLTWH(867, 0, 84, height)],
 );
 
 class _Counter extends StatefulWidget {
@@ -176,6 +185,71 @@ void main() {
     expect(find.text('wide'), findsOneWidget);
     await tester.tap(find.byType(FloatingActionButton));
     expect(taps, 2);
+  });
+
+  testWidgets('系统占用区变高或反复旋转后，续读按钮仍在侧栏且不压工具图标', (tester) async {
+    addTearDown(tester.view.reset);
+    var continued = 0;
+    pose(tester, _innerWithStatus(120));
+    await tester.pumpWidget(
+      app(
+        DuoPageFrame(
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: Stack(
+                children: [
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: ComicDetailReadingActions(
+                      continueLabel: '第135话 · 36/143',
+                      onContinue: () => continued++,
+                      nextLabel: '第136话',
+                      onNext: () {},
+                      onBackToTop: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    void expectInSide(double statusHeight) {
+      const toolsHeight = 4 + 48.0 * 4;
+      for (final icon in [
+        Icons.play_arrow,
+        Icons.skip_next,
+        Icons.arrow_upward_rounded,
+      ]) {
+        final rect = tester.getRect(find.byIcon(icon));
+        expect(rect.left, greaterThanOrEqualTo(867), reason: '$icon');
+        expect(rect.top, greaterThanOrEqualTo(statusHeight + toolsHeight));
+        expect(rect.bottom, lessThanOrEqualTo(669 - 34));
+      }
+      expect(tester.takeException(), isNull);
+    }
+
+    var taps = 0;
+    for (final height in [120.0, 250.0, 300.0, 120.0]) {
+      pose(tester, _innerWithStatus(height));
+      await tester.pumpAndSettle();
+      expectInSide(height);
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      expect(continued, ++taps);
+    }
+    // 内屏竖持没有侧栏，按钮回到内容区；转回横持必须重新出现在侧栏。
+    for (var turn = 0; turn < 2; turn++) {
+      pose(tester, _innerPortrait);
+      await tester.pumpAndSettle();
+      expect(find.text('第135话 · 36/143'), findsOneWidget);
+      pose(tester, _innerWithStatus(120));
+      await tester.pumpAndSettle();
+      expectInSide(120);
+    }
   });
 
   testWidgets('展开、旋转与普通设备之间切换时保留页面状态', (tester) async {

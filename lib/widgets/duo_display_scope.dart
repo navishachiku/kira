@@ -170,11 +170,19 @@ class DuoSideFrame extends StatefulWidget {
   /// [side] 占满侧栏时（主界面导航）为底部的浮动按钮留出位置。
   final bool reserveFloating;
 
-  /// 一颗带说明文字的浮动按钮所占高度。
+  /// 一颗浮动按钮所占高度：带说明文字 / 仅图标。
   static const _floatingHeight = 96.0;
+  static const _compactFloatingHeight = 64.0;
 
-  /// 侧栏空闲段短于此高度时，浮动按钮留在内容区，避免与导航、工具栏图标重叠。
-  static const _minFloatingSpan = 400.0;
+  /// 返回键加三个工具栏图标所占高度，浮动按钮不能压到它们。
+  static const _toolsHeight = 208.0;
+
+  /// 空闲段不足此高度时（通话、播放等实时活动撑高系统占用区，或闭合横持），
+  /// 浮动按钮改用紧凑样式，仍放在侧栏。
+  static const _roomySpan = 400.0;
+
+  /// 连紧凑样式也放不下时才留在内容区。
+  static const _minFloatingSpan = 320.0;
 
   /// 分屏左侧的 App 系统不预留安全区，按另一侧的宽度自行让出。
   static const _minSideWidth = 84.0;
@@ -243,8 +251,9 @@ class _DuoSideFrameState extends State<DuoSideFrame> {
         ? (top: 0.0, bottom: size.height)
         : DuoSideFrame.freeSpan(column, display.occlusions, media.viewPadding);
 
-    final hostsFloating =
-        edge != null && free.bottom - free.top >= DuoSideFrame._minFloatingSpan;
+    final span = free.bottom - free.top;
+    final hostsFloating = edge != null && span >= DuoSideFrame._minFloatingSpan;
+    final roomy = span >= DuoSideFrame._roomySpan;
     final side = widget.side ?? const SizedBox.expand();
 
     return Stack(
@@ -272,6 +281,9 @@ class _DuoSideFrameState extends State<DuoSideFrame> {
               child: _DuoFloatingSlot(
                 link: hostsFloating ? _floatingLink : null,
                 width: sideWidth,
+                room: roomy
+                    ? double.infinity
+                    : math.max(0, span - DuoSideFrame._toolsHeight),
                 // 嵌在主界面里的页面沿用外层侧栏。
                 parent: edge == null
                     ? context
@@ -306,8 +318,10 @@ class _DuoSideFrameState extends State<DuoSideFrame> {
                           children: [
                             Expanded(child: side),
                             if (widget.reserveFloating)
-                              const SizedBox(
-                                height: DuoSideFrame._floatingHeight,
+                              SizedBox(
+                                height: roomy
+                                    ? DuoSideFrame._floatingHeight
+                                    : DuoSideFrame._compactFloatingHeight,
                               ),
                             CompositedTransformTarget(
                               link: _floatingLink,
@@ -468,17 +482,24 @@ class _DuoFloatingSlot extends InheritedWidget {
   _DuoFloatingSlot({
     required LayerLink? link,
     required double width,
+    required double room,
     required _DuoFloatingSlot? parent,
     required super.child,
   }) : link = parent?.link ?? link,
-       width = parent?.width ?? width;
+       width = parent?.width ?? width,
+       room = parent?.room ?? room;
 
   final LayerLink? link;
   final double width;
 
+  /// 按钮组可用高度；空间充足时不限制。
+  final double room;
+
   @override
   bool updateShouldNotify(_DuoFloatingSlot oldWidget) =>
-      oldWidget.link != link || oldWidget.width != width;
+      oldWidget.link != link ||
+      oldWidget.width != width ||
+      oldWidget.room != room;
 }
 
 /// 浮动按钮：iPhone Duo 有侧栏时放到侧栏底部，不遮挡内容；其余情况原样渲染。
@@ -498,7 +519,7 @@ class DuoSideFloating extends StatefulWidget {
 }
 
 class _DuoSideFloatingState extends State<DuoSideFloating> {
-  final _portal = OverlayPortalController()..show();
+  var _portal = OverlayPortalController()..show();
   final _placeholderLink = LayerLink();
 
   @override
@@ -506,6 +527,8 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
     final slot = context.dependOnInheritedWidgetOfExactType<_DuoFloatingSlot>();
     final link = slot?.link;
     if (slot == null || link == null || DuoSideFloating.isInSide(context)) {
+      // OverlayPortal 卸载后控制器回到隐藏状态，转回侧栏时需要新的控制器。
+      _portal = OverlayPortalController()..show();
       return widget.child;
     }
     return OverlayPortal(
@@ -527,9 +550,21 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
             child: SizedBox(
               width: slot.width,
               child: _DuoFloatingHost(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [widget.child],
+                compact: slot.room.isFinite,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: slot.room),
+                  // 多颗按钮仍超出可用高度时整体缩小，不压到工具栏图标。
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      width: slot.width,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [widget.child],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -545,13 +580,17 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
 }
 
 class _DuoFloatingHost extends InheritedWidget {
-  const _DuoFloatingHost({required super.child});
+  const _DuoFloatingHost({required this.compact, required super.child});
+
+  final bool compact;
 
   @override
-  bool updateShouldNotify(_DuoFloatingHost oldWidget) => false;
+  bool updateShouldNotify(_DuoFloatingHost oldWidget) =>
+      oldWidget.compact != compact;
 }
 
-/// 带文字的浮动按钮在侧栏里的窄版：图标按钮加最多两行小字；其他位置用 [extended]。
+/// 带文字的浮动按钮在侧栏里的窄版：图标按钮加最多两行小字，
+/// 侧栏高度紧张时只留图标；其他位置用 [extended]。
 class DuoFloatingLabel extends StatelessWidget {
   const DuoFloatingLabel({
     super.key,
@@ -572,16 +611,19 @@ class DuoFloatingLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!DuoSideFloating.isInSide(context)) return extended;
+    final host = context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>();
+    if (host == null) return extended;
+    final button = FloatingActionButton(
+      heroTag: heroTag,
+      tooltip: tooltip ?? label,
+      onPressed: onPressed,
+      child: icon,
+    );
+    if (host.compact) return button;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FloatingActionButton(
-          heroTag: heroTag,
-          tooltip: tooltip ?? label,
-          onPressed: onPressed,
-          child: icon,
-        ),
+        button,
         const SizedBox(height: AppSpacing.xs),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
