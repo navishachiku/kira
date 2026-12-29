@@ -164,19 +164,26 @@ class LocalNovelResumeButton extends StatelessWidget {
       locationName,
       if (_percent case final percent?) '$percent%',
     ].where((part) => part.isNotEmpty).join(' · ');
-    return FloatingActionButton.extended(
+    final text = label.isEmpty
+        ? AppLocalizations.of(context)!.novelContinueReading
+        : label;
+    const icon = Icon(Icons.play_arrow, size: AppIconSize.lg);
+    final extended = FloatingActionButton.extended(
       heroTag: heroTag,
       onPressed: onPressed,
-      icon: const Icon(Icons.play_arrow, size: AppIconSize.lg),
+      icon: icon,
       label: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 220),
-        child: Text(
-          label.isEmpty
-              ? AppLocalizations.of(context)!.novelContinueReading
-              : label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+    return DuoSideFloating(
+      child: DuoFloatingLabel(
+        extended: extended,
+        icon: icon,
+        label: text,
+        heroTag: heroTag,
+        onPressed: onPressed,
       ),
     );
   }

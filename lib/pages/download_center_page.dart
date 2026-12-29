@@ -187,15 +187,17 @@ class _DownloadCenterPageState extends State<DownloadCenterPage>
 
   /// 统一打开同一个下载设置面板（同时包含漫画与轻小说配置）。
   Widget _settingsFab(String heroTag) {
-    return FloatingActionButton(
-      heroTag: heroTag,
-      tooltip: AppLocalizations.of(context)!.downloadSettingsTitle,
-      onPressed: () => showDownloadSettingsSheet(
-        context,
-        downloads: _comicDownloads,
-        novelDownloads: _novelDownloads,
+    return DuoSideFloating(
+      child: FloatingActionButton(
+        heroTag: heroTag,
+        tooltip: AppLocalizations.of(context)!.downloadSettingsTitle,
+        onPressed: () => showDownloadSettingsSheet(
+          context,
+          downloads: _comicDownloads,
+          novelDownloads: _novelDownloads,
+        ),
+        child: const Icon(Icons.settings_outlined),
       ),
-      child: const Icon(Icons.settings_outlined),
     );
   }
 

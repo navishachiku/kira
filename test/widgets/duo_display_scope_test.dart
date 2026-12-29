@@ -112,6 +112,72 @@ void main() {
     expect(find.text('detail'), findsNothing);
   });
 
+  testWidgets('浮动按钮进侧栏且可点击；无侧栏时留在内容区；页面切走后消失', (tester) async {
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    final offstage = ValueNotifier(false);
+    addTearDown(offstage.dispose);
+    pose(tester, _closed);
+    await tester.pumpWidget(
+      app(
+        DuoSideFrame(
+          reserveFloating: true,
+          // 模拟主界面分支：Overlay 只覆盖内容区。
+          child: ValueListenableBuilder(
+            valueListenable: offstage,
+            builder: (_, hidden, child) =>
+                Offstage(offstage: hidden, child: child),
+            child: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => DuoPageFrame(
+                  child: Scaffold(
+                    floatingActionButton: DuoSideFloating(
+                      child: DuoFloatingLabel(
+                        heroTag: 'read',
+                        icon: const Icon(Icons.play_arrow),
+                        label: '第15卷 · 46.85%',
+                        onPressed: () => taps++,
+                        extended: FloatingActionButton.extended(
+                          heroTag: 'read',
+                          onPressed: () => taps++,
+                          label: const Text('wide'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fab = find.byType(FloatingActionButton);
+    final rect = tester.getRect(fab);
+    expect(rect.left, greaterThanOrEqualTo(382));
+    expect(rect.right, lessThanOrEqualTo(466));
+    final label = tester.getRect(find.text('第15卷\n46.85%'));
+    expect(label.top, greaterThan(rect.bottom));
+    expect(label.bottom, lessThanOrEqualTo(678 - 34));
+    await tester.tap(fab);
+    expect(taps, 1);
+
+    offstage.value = true;
+    await tester.pumpAndSettle();
+    await tester.tapAt(rect.center);
+    expect(taps, 1);
+    offstage.value = false;
+    await tester.pumpAndSettle();
+
+    pose(tester, _innerPortrait);
+    await tester.pumpAndSettle();
+    expect(find.text('wide'), findsOneWidget);
+    await tester.tap(find.byType(FloatingActionButton));
+    expect(taps, 2);
+  });
+
   testWidgets('展开、旋转与普通设备之间切换时保留页面状态', (tester) async {
     addTearDown(tester.view.reset);
     pose(tester, _closed);

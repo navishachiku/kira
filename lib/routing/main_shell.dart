@@ -354,6 +354,7 @@ class _MainShellState extends State<MainShell>
           // 背景铺到窗口边缘，内容统一避让横屏两侧的刘海/系统栏。
           // 只消费水平 inset，顶部和底部仍由各页面及导航组件处理。
           body: DuoSideFrame(
+            reserveFloating: duoSideNav,
             sideColor: Theme.of(context).colorScheme.surfaceContainer,
             side: duoSideNav
                 ? _buildDuoSideNav(

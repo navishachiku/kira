@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
 import '../utils/duo_display.dart';
 
 /// 向子树提供 [DuoDisplay]。
@@ -74,13 +75,14 @@ class DuoDisplayRoot extends StatelessWidget {
 ///
 /// 控件横排（内屏竖持）或其他设备上只渲染 [child]。各姿态保持同一树结构，
 /// 折叠时页面状态不丢失。
-class DuoSideFrame extends StatelessWidget {
+class DuoSideFrame extends StatefulWidget {
   const DuoSideFrame({
     super.key,
     required this.child,
     this.side,
     this.sideColor,
     this.hasSideBack = false,
+    this.reserveFloating = false,
   });
 
   final Widget child;
@@ -88,88 +90,20 @@ class DuoSideFrame extends StatelessWidget {
   final Color? sideColor;
   final bool hasSideBack;
 
+  /// [side] 占满侧栏时（主界面导航）为底部的浮动按钮留出位置。
+  final bool reserveFloating;
+
+  /// 一颗带说明文字的浮动按钮所占高度。
+  static const _floatingHeight = 96.0;
+
+  /// 侧栏空闲段短于此高度时，浮动按钮留在内容区，避免与导航、工具栏图标重叠。
+  static const _minFloatingSpan = 400.0;
+
   /// 分屏左侧的 App 系统不预留安全区，按另一侧的宽度自行让出。
   static const _minSideWidth = 84.0;
 
   @override
-  Widget build(BuildContext context) {
-    final display = DuoDisplayScope.of(context);
-    final media = MediaQuery.of(context);
-    final edge = display.barEdge;
-    final size = media.size;
-    final onLeft = edge == DuoBarEdge.left;
-    final sideWidth = edge == null
-        ? 0.0
-        : math.max(
-            _minSideWidth,
-            onLeft ? media.viewPadding.left : media.viewPadding.right,
-          );
-    final content = Rect.fromLTRB(
-      onLeft ? sideWidth : 0,
-      0,
-      size.width - (onLeft ? 0 : sideWidth),
-      size.height,
-    );
-    final column = Rect.fromLTRB(
-      onLeft ? 0 : content.right,
-      0,
-      onLeft ? sideWidth : size.width,
-      size.height,
-    );
-    final free = edge == null
-        ? (top: 0.0, bottom: size.height)
-        : freeSpan(column, display.occlusions, media.viewPadding);
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          left: content.left,
-          right: size.width - content.right,
-          child: MediaQuery(
-            data: edge == null
-                ? media
-                : media
-                      .copyWith(size: content.size)
-                      .removePadding(removeLeft: onLeft, removeRight: !onLeft)
-                      .removeViewPadding(
-                        removeLeft: onLeft,
-                        removeRight: !onLeft,
-                      ),
-            child: DuoDisplayScope(
-              display: edge == null
-                  ? display
-                  : display.insideFrame(
-                      content: content,
-                      hasSideBack: hasSideBack,
-                    ),
-              child: child,
-            ),
-          ),
-        ),
-        if (edge != null)
-          Positioned.fromRect(
-            rect: column,
-            child: Material(
-              color: sideColor ?? Theme.of(context).scaffoldBackgroundColor,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  top: free.top,
-                  bottom: size.height - free.bottom,
-                ),
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: true,
-                  removeTop: true,
-                  removeRight: true,
-                  removeBottom: true,
-                  child: side ?? const SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  State<DuoSideFrame> createState() => _DuoSideFrameState();
 
   /// [column] 内未被 [occlusions] 与上下安全区占用的最长竖直区间。
   @visibleForTesting
@@ -197,6 +131,123 @@ class DuoSideFrame extends StatelessWidget {
     }
     consider(end);
     return best;
+  }
+}
+
+class _DuoSideFrameState extends State<DuoSideFrame> {
+  final _floatingLink = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final display = DuoDisplayScope.of(context);
+    final media = MediaQuery.of(context);
+    final edge = display.barEdge;
+    final size = media.size;
+    final onLeft = edge == DuoBarEdge.left;
+    final sideWidth = edge == null
+        ? 0.0
+        : math.max(
+            DuoSideFrame._minSideWidth,
+            onLeft ? media.viewPadding.left : media.viewPadding.right,
+          );
+    final content = Rect.fromLTRB(
+      onLeft ? sideWidth : 0,
+      0,
+      size.width - (onLeft ? 0 : sideWidth),
+      size.height,
+    );
+    final column = Rect.fromLTRB(
+      onLeft ? 0 : content.right,
+      0,
+      onLeft ? sideWidth : size.width,
+      size.height,
+    );
+    final free = edge == null
+        ? (top: 0.0, bottom: size.height)
+        : DuoSideFrame.freeSpan(column, display.occlusions, media.viewPadding);
+
+    final hostsFloating =
+        edge != null && free.bottom - free.top >= DuoSideFrame._minFloatingSpan;
+    final side = widget.side ?? const SizedBox.expand();
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          left: content.left,
+          right: size.width - content.right,
+          child: MediaQuery(
+            data: edge == null
+                ? media
+                : media
+                      .copyWith(size: content.size)
+                      .removePadding(removeLeft: onLeft, removeRight: !onLeft)
+                      .removeViewPadding(
+                        removeLeft: onLeft,
+                        removeRight: !onLeft,
+                      ),
+            child: DuoDisplayScope(
+              display: edge == null
+                  ? display
+                  : display.insideFrame(
+                      content: content,
+                      hasSideBack: widget.hasSideBack,
+                    ),
+              child: _DuoFloatingSlot(
+                link: hostsFloating ? _floatingLink : null,
+                width: sideWidth,
+                // 嵌在主界面里的页面沿用外层侧栏。
+                parent: edge == null
+                    ? context
+                          .dependOnInheritedWidgetOfExactType<
+                            _DuoFloatingSlot
+                          >()
+                    : null,
+                child: widget.child,
+              ),
+            ),
+          ),
+        ),
+        if (edge != null)
+          Positioned.fromRect(
+            rect: column,
+            child: Material(
+              color:
+                  widget.sideColor ?? Theme.of(context).scaffoldBackgroundColor,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: free.top,
+                  bottom: size.height - free.bottom,
+                ),
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeLeft: true,
+                  removeTop: true,
+                  removeRight: true,
+                  removeBottom: true,
+                  child: hostsFloating
+                      ? Column(
+                          children: [
+                            Expanded(child: side),
+                            if (widget.reserveFloating)
+                              const SizedBox(
+                                height: DuoSideFrame._floatingHeight,
+                              ),
+                            CompositedTransformTarget(
+                              link: _floatingLink,
+                              child: const SizedBox(
+                                height: AppSpacing.sm,
+                                width: double.infinity,
+                              ),
+                            ),
+                          ],
+                        )
+                      : side,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -334,6 +385,143 @@ class _DuoSideActionsState extends State<_DuoSideActions> {
     ),
     child: const SizedBox.shrink(),
   );
+}
+
+class _DuoFloatingSlot extends InheritedWidget {
+  _DuoFloatingSlot({
+    required LayerLink? link,
+    required double width,
+    required _DuoFloatingSlot? parent,
+    required super.child,
+  }) : link = parent?.link ?? link,
+       width = parent?.width ?? width;
+
+  final LayerLink? link;
+  final double width;
+
+  @override
+  bool updateShouldNotify(_DuoFloatingSlot oldWidget) =>
+      oldWidget.link != link || oldWidget.width != width;
+}
+
+/// 浮动按钮：iPhone Duo 有侧栏时放到侧栏底部，不遮挡内容；其余情况原样渲染。
+///
+/// 一个页面只包一层，多个按钮先在 [child] 里排好再整体传入。
+class DuoSideFloating extends StatefulWidget {
+  const DuoSideFloating({super.key, required this.child});
+
+  final Widget child;
+
+  /// 当前是否渲染在侧栏里；宽按钮据此换成窄版。
+  static bool isInSide(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>() != null;
+
+  @override
+  State<DuoSideFloating> createState() => _DuoSideFloatingState();
+}
+
+class _DuoSideFloatingState extends State<DuoSideFloating> {
+  final _portal = OverlayPortalController()..show();
+  final _placeholderLink = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final slot = context.dependOnInheritedWidgetOfExactType<_DuoFloatingSlot>();
+    final link = slot?.link;
+    if (slot == null || link == null || DuoSideFloating.isInSide(context)) {
+      return widget.child;
+    }
+    return OverlayPortal(
+      controller: _portal,
+      // 主界面分支的 Overlay 只覆盖内容区，侧栏里的按钮要挂到根 Overlay 才能点到。
+      overlayLocation: OverlayChildLocation.rootOverlay,
+      overlayChildBuilder: (context) => Align(
+        alignment: Alignment.topLeft,
+        // 根 Overlay 不受分支 Offstage、标签页保活影响：占位没有被绘制
+        // （页面已切走）时，外层 follower 断开，按钮随之隐藏且不可点。
+        child: CompositedTransformFollower(
+          link: _placeholderLink,
+          showWhenUnlinked: false,
+          child: CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: false,
+            targetAnchor: Alignment.topCenter,
+            followerAnchor: Alignment.bottomCenter,
+            child: SizedBox(
+              width: slot.width,
+              child: _DuoFloatingHost(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [widget.child],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      child: CompositedTransformTarget(
+        link: _placeholderLink,
+        child: const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class _DuoFloatingHost extends InheritedWidget {
+  const _DuoFloatingHost({required super.child});
+
+  @override
+  bool updateShouldNotify(_DuoFloatingHost oldWidget) => false;
+}
+
+/// 带文字的浮动按钮在侧栏里的窄版：图标按钮加最多两行小字；其他位置用 [extended]。
+class DuoFloatingLabel extends StatelessWidget {
+  const DuoFloatingLabel({
+    super.key,
+    required this.extended,
+    required this.icon,
+    required this.label,
+    required this.heroTag,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  final Widget extended;
+  final Widget icon;
+  final String label;
+  final Object heroTag;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!DuoSideFloating.isInSide(context)) return extended;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FloatingActionButton(
+          heroTag: heroTag,
+          tooltip: tooltip ?? label,
+          onPressed: onPressed,
+          child: icon,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: ExcludeSemantics(
+            child: Text(
+              // 「卷名 · 百分比」分两行，窄栏里不截掉进度。
+              label.replaceAll(' · ', '\n'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppTypography.meta(Theme.of(context).textTheme),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// 书本姿态下把横向控件条（滑杆、按钮行）收在折痕左侧，其余情况原样渲染。

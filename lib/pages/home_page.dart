@@ -506,18 +506,29 @@ class _HomePageState extends ConsumerState<HomePage>
   /// 右下角切换 hot / copy 首页数据源的悬浮按钮，图标旁显示当前数据源
   Widget _buildSourceFab() {
     final isCopy = _isCopySource;
-    return FloatingActionButton.extended(
-      heroTag: 'home-source-switch',
-      tooltip: isCopy
-          ? AppLocalizations.of(context)!.switchToHotHome
-          : AppLocalizations.of(context)!.switchToCopyHome,
-      onPressed: () => _user.setMangaHomeSource(isCopy ? 'hot' : 'copy'),
-      icon: const Icon(Icons.swap_horiz, size: 20),
-      label: Text(
-        isCopy
-            ? AppLocalizations.of(context)!.homeSourceCopy
-            : AppLocalizations.of(context)!.homeSourceHot,
-        style: AppTypography.fabLabel(Theme.of(context).textTheme),
+    final l10n = AppLocalizations.of(context)!;
+    const heroTag = 'home-source-switch';
+    const icon = Icon(Icons.swap_horiz, size: 20);
+    final tooltip = isCopy ? l10n.switchToHotHome : l10n.switchToCopyHome;
+    final label = isCopy ? l10n.homeSourceCopy : l10n.homeSourceHot;
+    void onPressed() => _user.setMangaHomeSource(isCopy ? 'hot' : 'copy');
+    return DuoSideFloating(
+      child: DuoFloatingLabel(
+        heroTag: heroTag,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+        extended: FloatingActionButton.extended(
+          heroTag: heroTag,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: icon,
+          label: Text(
+            label,
+            style: AppTypography.fabLabel(Theme.of(context).textTheme),
+          ),
+        ),
       ),
     );
   }

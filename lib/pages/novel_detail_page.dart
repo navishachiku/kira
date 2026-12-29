@@ -754,35 +754,41 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
                   : AppSpacing.lg,
               right: AppSpacing.lg,
               bottom: AppSpacing.lg,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  // 与漫画一致，下载中心固定在右下续读按钮上方。
-                  if (hasDownloads)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: showReadButton ? AppSpacing.md : 0,
-                      ),
-                      child: FloatingActionButton(
-                        heroTag: 'novel_download_center',
-                        tooltip: l10n.downloadCenterTitle,
-                        onPressed: () => context
-                            .pushNamed(
-                              AppRoutes.downloadCenter,
-                              queryParameters: {
-                                'tab': _hasDownloadTasks ? '2' : '1',
-                              },
-                            )
-                            .then((_) => _onDownloadsChanged()),
-                        child: const Icon(
-                          Icons.download_for_offline,
-                          size: AppIconSize.xl,
+              child: DuoSideFloating(
+                child: Builder(
+                  builder: (context) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: DuoSideFloating.isInSide(context)
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.end,
+                    children: [
+                      // 与漫画一致，下载中心固定在右下续读按钮上方。
+                      if (hasDownloads)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: showReadButton ? AppSpacing.md : 0,
+                          ),
+                          child: FloatingActionButton(
+                            heroTag: 'novel_download_center',
+                            tooltip: l10n.downloadCenterTitle,
+                            onPressed: () => context
+                                .pushNamed(
+                                  AppRoutes.downloadCenter,
+                                  queryParameters: {
+                                    'tab': _hasDownloadTasks ? '2' : '1',
+                                  },
+                                )
+                                .then((_) => _onDownloadsChanged()),
+                            child: const Icon(
+                              Icons.download_for_offline,
+                              size: AppIconSize.xl,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  if (showReadButton) _buildReadButton(),
-                ],
+                      if (showReadButton) _buildReadButton(),
+                    ],
+                  ),
+                ),
               ),
             ),
         ],

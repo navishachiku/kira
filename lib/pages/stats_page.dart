@@ -502,10 +502,12 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       ),
       body: enabled ? _buildEnabledBody() : _buildDisabledBody(),
       floatingActionButton: enabled
-          ? FloatingActionButton(
-              onPressed: _showSettingsSheet,
-              tooltip: l10n.statsSettings,
-              child: const Icon(Icons.tune_rounded),
+          ? DuoSideFloating(
+              child: FloatingActionButton(
+                onPressed: _showSettingsSheet,
+                tooltip: l10n.statsSettings,
+                child: const Icon(Icons.tune_rounded),
+              ),
             )
           : null,
     );

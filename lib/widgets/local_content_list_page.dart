@@ -503,23 +503,36 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
           Positioned(
             right: 16,
             bottom: 16,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: '${widget.heroTagPrefix}_open_folder',
-                  onPressed: _openDownloadFolder,
-                  icon: const Icon(Icons.folder_open, size: 20),
-                  label: Text(
-                    l10n.openDownloadFolder,
-                    style: const TextStyle(fontSize: 13),
-                  ),
+            child: DuoSideFloating(
+              child: Builder(
+                builder: (context) => Flex(
+                  direction: DuoSideFloating.isInSide(context)
+                      ? Axis.vertical
+                      : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DuoFloatingLabel(
+                      heroTag: '${widget.heroTagPrefix}_open_folder',
+                      onPressed: _openDownloadFolder,
+                      icon: const Icon(Icons.folder_open, size: 20),
+                      label: l10n.openDownloadFolder,
+                      extended: FloatingActionButton.extended(
+                        heroTag: '${widget.heroTagPrefix}_open_folder',
+                        onPressed: _openDownloadFolder,
+                        icon: const Icon(Icons.folder_open, size: 20),
+                        label: Text(
+                          l10n.openDownloadFolder,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox.square(dimension: AppSpacing.md),
+                      trailing,
+                    ],
+                  ],
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  trailing,
-                ],
-              ],
+              ),
             ),
           ),
         ],

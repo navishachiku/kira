@@ -13,7 +13,19 @@ extension _NovelDetailReadButtonPart on _NovelDetailPageState {
     final percent = continuing ? _resumePercent : null;
     final progressLabel = percent == null ? null : '$percent%';
 
-    return LayoutBuilder(
+    final label = [
+      if (volumeName.isNotEmpty) volumeName,
+      ?progressLabel,
+    ].join(' · ');
+    final tooltip = [
+      continuing ? l10n.novelContinueReading : l10n.novelStartReading,
+      if (label.isNotEmpty) label,
+    ].join(' · ');
+    const heroTag = 'novel_continue_reading';
+    const icon = Icon(Icons.play_arrow, size: AppIconSize.lg);
+    final onPressed = _canRead ? () => _read() : null;
+
+    final extended = LayoutBuilder(
       builder: (context, constraints) {
         // Extended FAB 的内部 Row 不约束 label，必须单独限制其宽度。
         final labelWidth =
@@ -35,26 +47,19 @@ extension _NovelDetailReadButtonPart on _NovelDetailPageState {
                   ),
             ),
             child: FloatingActionButton.extended(
-              heroTag: 'novel_continue_reading',
-              onPressed: _canRead ? () => _read() : null,
-              tooltip: [
-                continuing ? l10n.novelContinueReading : l10n.novelStartReading,
-                if (volumeName.isNotEmpty) volumeName,
-                ?progressLabel,
-              ].join(' · '),
+              heroTag: heroTag,
+              onPressed: onPressed,
+              tooltip: tooltip,
               extendedPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
               ),
               extendedIconLabelSpacing: AppSpacing.sm,
-              icon: const Icon(Icons.play_arrow, size: AppIconSize.lg),
+              icon: icon,
               label: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: labelWidth),
                 // 单行：卷名 · 百分比，超长省略，不再折成两行。
                 child: Text(
-                  [
-                    if (volumeName.isNotEmpty) volumeName,
-                    ?progressLabel,
-                  ].join(' · '),
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.fabLabel(theme.textTheme),
@@ -64,6 +69,14 @@ extension _NovelDetailReadButtonPart on _NovelDetailPageState {
           ),
         );
       },
+    );
+    return DuoFloatingLabel(
+      extended: extended,
+      icon: icon,
+      label: label,
+      heroTag: heroTag,
+      onPressed: onPressed,
+      tooltip: tooltip,
     );
   }
 }

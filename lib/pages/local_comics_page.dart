@@ -994,64 +994,81 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
             Positioned(
               right: 16,
               bottom: 16,
-              child: Wrap(
-                spacing: 12,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.end,
-                children: [
-                  if (nextChapter != null && _isLastBrowseComplete)
-                    FloatingActionButton.extended(
-                      heroTag: 'local_next_chapter',
+              child: DuoSideFloating(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.end,
+                  children: [
+                    if (nextChapter != null && _isLastBrowseComplete)
+                      _readFab(
+                        heroTag: 'local_next_chapter',
+                        icon: const Icon(Icons.skip_next, size: 20),
+                        label: _truncateNextChapterName(
+                          nextChapter.chapterName,
+                        ),
+                        onPressed: () => context
+                            .pushNamed(
+                              AppRoutes.reader,
+                              pathParameters: {
+                                'pathWord': widget.pathWord,
+                                'chapterUuid': nextChapter.chapterUuid,
+                              },
+                              extra: ReaderExtra(
+                                comicName: comic.name,
+                                group: selectedGroup,
+                                chapterName: nextChapter.chapterName,
+                              ),
+                            )
+                            .then((_) => _reloadHistoryAfterReading()),
+                      ),
+                    _readFab(
+                      heroTag: 'local_continue_reading',
+                      icon: const Icon(Icons.play_arrow, size: 20),
+                      label: _continueReadingLabel(),
                       onPressed: () => context
                           .pushNamed(
                             AppRoutes.reader,
                             pathParameters: {
                               'pathWord': widget.pathWord,
-                              'chapterUuid': nextChapter.chapterUuid,
+                              'chapterUuid': _lastBrowseId!,
                             },
                             extra: ReaderExtra(
                               comicName: comic.name,
                               group: selectedGroup,
-                              chapterName: nextChapter.chapterName,
+                              chapterName: _lastBrowseName ?? '',
+                              initialPage: _lastBrowsePage,
                             ),
                           )
                           .then((_) => _reloadHistoryAfterReading()),
-                      icon: const Icon(Icons.skip_next, size: 20),
-                      label: Text(
-                        _truncateNextChapterName(nextChapter.chapterName),
-                        style: const TextStyle(fontSize: 13),
-                      ),
                     ),
-                  FloatingActionButton.extended(
-                    heroTag: 'local_continue_reading',
-                    onPressed: () => context
-                        .pushNamed(
-                          AppRoutes.reader,
-                          pathParameters: {
-                            'pathWord': widget.pathWord,
-                            'chapterUuid': _lastBrowseId!,
-                          },
-                          extra: ReaderExtra(
-                            comicName: comic.name,
-                            group: selectedGroup,
-                            chapterName: _lastBrowseName ?? '',
-                            initialPage: _lastBrowsePage,
-                          ),
-                        )
-                        .then((_) => _reloadHistoryAfterReading()),
-                    icon: const Icon(Icons.play_arrow, size: 20),
-                    label: Text(
-                      _continueReadingLabel(),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
       ),
     );
   }
+
+  Widget _readFab({
+    required String heroTag,
+    required Widget icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) => DuoFloatingLabel(
+    heroTag: heroTag,
+    icon: icon,
+    label: label,
+    onPressed: onPressed,
+    extended: FloatingActionButton.extended(
+      heroTag: heroTag,
+      onPressed: onPressed,
+      icon: icon,
+      label: Text(label, style: const TextStyle(fontSize: 13)),
+    ),
+  );
 }
 
 class _LocalChapterCard extends StatelessWidget {
