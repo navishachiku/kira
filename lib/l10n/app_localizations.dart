@@ -8333,6 +8333,18 @@ abstract class AppLocalizations {
   /// **'阅读设置'**
   String get novelReaderSettings;
 
+  /// No description provided for @novelReaderPageDirection.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻页方向'**
+  String get novelReaderPageDirection;
+
+  /// No description provided for @novelReaderPageDirectionAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get novelReaderPageDirectionAuto;
+
   /// No description provided for @novelReaderRealisticPageTurn.
   ///
   /// In zh, this message translates to:

@@ -1725,6 +1725,29 @@ void main() {
     });
   }
 
+  testWidgets('翻页方向仅在翻页模式显示并可切换', (tester) async {
+    var latest = const NovelReaderSettings(mode: NovelReaderMode.paged);
+    await _mount(
+      tester,
+      settings: latest,
+      onChanged: (value) => latest = value,
+    );
+    await _toggleFold(tester, 'novel-page-turn-settings');
+    final row = find.byKey(const ValueKey('novel-page-direction'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: row, matching: find.text('自动')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('右到左').last);
+    await tester.pumpAndSettle();
+    expect(latest.pageDirection, NovelPageDirection.rightToLeft);
+    await tester.ensureVisible(find.text('滚动'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('滚动'));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+  });
+
   testWidgets('reading mode switch reveals and edits page-turn settings', (
     tester,
   ) async {

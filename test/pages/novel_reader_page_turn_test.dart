@@ -116,6 +116,75 @@ void main() {
   setUp(setupSecureCredentialStoreForTest);
   tearDown(teardownSecureCredentialStoreForTest);
 
+  // 手指朝哪边推是向前翻，以及翻页轴上的视口长度。
+  const directions = {
+    NovelPageDirection.auto: (Offset(-1, 0), 360.0, AxisDirection.right),
+    NovelPageDirection.leftToRight: (Offset(-1, 0), 360.0, AxisDirection.right),
+    NovelPageDirection.rightToLeft: (Offset(1, 0), 360.0, AxisDirection.left),
+    NovelPageDirection.topToBottom: (Offset(0, -1), 600.0, AxisDirection.down),
+  };
+  for (final MapEntry(key: direction, value: (push, extent, edge))
+      in directions.entries) {
+    for (final realistic in [true, false]) {
+      testWidgets('点击、拖动与回翻跟随方向 $direction realistic=$realistic', (
+        tester,
+      ) async {
+        final harness = _Harness()
+          ..settings = NovelReaderSettings(
+            mode: NovelReaderMode.paged,
+            realisticPageTurn: realistic,
+            pageDirection: direction,
+          );
+        await harness.mount(tester);
+        final start = harness.progress;
+        final center = tester.getCenter(find.byKey(_surfaceKey));
+
+        // 下一页在内容推来的那一侧。
+        await tester.tapAt(center - push * (extent / 2 - 20));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        if (realistic) {
+          expect(
+            tester.widget<NovelPageCurl>(find.byType(NovelPageCurl)).edge,
+            edge,
+          );
+        } else {
+          final slide = tester.widget<FractionalTranslation>(
+            find
+                .descendant(
+                  of: find.byKey(_slideKey),
+                  matching: find.byType(FractionalTranslation),
+                )
+                .first,
+          );
+          expect(
+            slide.translation.dx * push.dx + slide.translation.dy * push.dy,
+            greaterThan(0),
+          );
+        }
+        await _settle(tester);
+        final second = harness.progress;
+        expect(second, greaterThan(start));
+        await tester.tapAt(center + push * (extent / 2 - 20));
+        await _settle(tester);
+        expect(harness.progress, start);
+
+        final gesture = await tester.startGesture(center);
+        await gesture.moveBy(push * 24);
+        await tester.pump();
+        for (var step = 0; step < 6; step++) {
+          await gesture.moveBy(push * (extent / 12));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await gesture.up();
+        await _settle(tester);
+        expect(harness.progress, second);
+        expect(harness.turns, 3);
+        expect(harness.boundaries, isEmpty);
+      });
+    }
+  }
+
   for (final realistic in [true, false]) {
     for (final instant in [true, false]) {
       testWidgets('animation priority realistic=$realistic instant=$instant', (

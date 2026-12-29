@@ -437,7 +437,48 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
               titleStyle: tt.bodyLarge,
               icon: Icons.auto_stories_outlined,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      key: const ValueKey('novel-page-direction'),
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.novelReaderPageDirection,
+                            style: tt.bodyLarge,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        SelectTile<NovelPageDirection>(
+                          value: _settings.pageDirection,
+                          items: [
+                            SelectItem(
+                              NovelPageDirection.auto,
+                              l10n.novelReaderPageDirectionAuto,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.leftToRight,
+                              l10n.readerLeftToRight,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.rightToLeft,
+                              l10n.readerRightToLeft,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.topToBottom,
+                              l10n.readerTopToBottom,
+                            ),
+                          ],
+                          onChanged: (value) =>
+                              _change(_settings.copyWith(pageDirection: value)),
+                        ),
+                      ],
+                    ),
+                  ),
                   if (AppPlatform.supportsReaderVolumeKeys)
                     SwitchListTile.adaptive(
                       key: const ValueKey('novel-volume-key'),

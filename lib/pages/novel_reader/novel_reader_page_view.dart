@@ -19,7 +19,7 @@ import 'novel_reader_rich_text.dart';
 import 'novel_tts_bar.dart';
 import 'novel_visible_text_range.dart';
 
-/// 整页翻页视图：把整卷正文按可用区域切分成页，横向左到右翻页。
+/// 整页翻页视图：把整卷正文按可用区域切分成页，按设定方向翻页。
 ///
 /// 与滚动视口（[NovelReaderViewport]）对齐的语义：
 /// - 恢复完成前 [currentLocation] 返回 null，程序化跳转不触发工具栏隐藏；
@@ -286,6 +286,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       return;
     }
     if (oldWidget.settings.instantPageTurn != widget.settings.instantPageTurn ||
+        oldWidget.settings.pageEdge != widget.settings.pageEdge ||
         oldWidget.settings.realisticPageTurn !=
             widget.settings.realisticPageTurn) {
       final pending = _turnWillCommit ? _turnTarget : null;
@@ -661,23 +662,45 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       return;
     }
     final box = context.findRenderObject() as RenderBox?;
-    final width = _size?.width ?? box?.size.width ?? 0;
-    if (box == null || width <= 0) return;
+    final extent = _turnExtent;
+    if (box == null || extent <= 0) return;
     final local = box.globalToLocal(globalPosition);
-    if (local.dx < width / 3) {
-      _turn(forward: false, originY: _originYFor(local.dy));
-    } else if (local.dx > width * 2 / 3) {
-      _turn(forward: true, originY: _originYFor(local.dy));
+    // 靠近书页活动边的三分之一为下一页，对侧三分之一为上一页。
+    final position = switch (widget.settings.pageEdge) {
+      AxisDirection.left => extent - local.dx,
+      AxisDirection.down => local.dy,
+      _ => local.dx,
+    };
+    if (position < extent / 3) {
+      _turn(forward: false, originY: _originFor(local));
+    } else if (position > extent * 2 / 3) {
+      _turn(forward: true, originY: _originFor(local));
     } else {
       widget.onTap();
     }
   }
 
-  /// 落点纵坐标换算成 0..1 的卷曲原点：点击越靠下，纸角从越靠下处翻起。
-  double _originYFor(double localY) {
-    final height = _size?.height ?? 0;
-    if (height <= 0) return _turnOriginY;
-    return (localY / height).clamp(0.0, 1.0);
+  bool get _turnsVertically => widget.settings.pageEdge == AxisDirection.down;
+
+  /// 翻页轴上的视口长度。
+  double get _turnExtent {
+    final size = _size ?? MediaQuery.sizeOf(context);
+    return _turnsVertically ? size.height : size.width;
+  }
+
+  /// 位移在翻页轴上的分量；负值恒为向前翻。
+  double _turnDelta(Offset delta) => switch (widget.settings.pageEdge) {
+    AxisDirection.left => -delta.dx,
+    AxisDirection.down => delta.dy,
+    _ => delta.dx,
+  };
+
+  /// 落点沿书口方向换算成 0..1 的卷曲原点：点击越靠下，纸角从越靠下处翻起。
+  double _originFor(Offset local) {
+    final size = _size;
+    if (size == null || size.isEmpty) return _turnOriginY;
+    return (_turnsVertically ? local.dx / size.width : local.dy / size.height)
+        .clamp(0.0, 1.0);
   }
 
   // ── 翻页拖动：与页面卷曲进度实时联动，松手后按阈值落定或退回 ──
@@ -692,13 +715,13 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
     final box = context.findRenderObject() as RenderBox?;
     _dragOriginY = box == null
         ? _turnOriginY
-        : _originYFor(box.globalToLocal(details.globalPosition).dy);
+        : _originFor(box.globalToLocal(details.globalPosition));
   }
 
   void _onTurnDragUpdate(DragUpdateDetails details) {
     if (_dragBlocked || _restoring) return;
-    _dragDelta += details.delta.dx;
-    final width = _size?.width ?? MediaQuery.sizeOf(context).width;
+    _dragDelta += _turnDelta(details.delta);
+    final width = _turnExtent;
     if (width <= 0) return;
     if (widget.settings.instantPageTurn) {
       if (_dragCommitted) return;
@@ -736,8 +759,8 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
     final outOfBounds = _dragOutOfBounds;
     final dragForward = _dragForward;
     final progress = _turnController.value;
-    final width = _size?.width ?? MediaQuery.sizeOf(context).width;
-    final velocity = details.velocity.pixelsPerSecond.dx;
+    final width = _turnExtent;
+    final velocity = _turnDelta(details.velocity.pixelsPerSecond);
     _dragDelta = 0;
     _dragCommitted = false;
     _dragOutOfBounds = false;
@@ -802,10 +825,14 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
             key: const ValueKey('novel-page-surface'),
             behavior: HitTestBehavior.translucent,
             onTapUp: (details) => _handleTap(details.globalPosition),
-            onHorizontalDragStart: _onTurnDragStart,
-            onHorizontalDragUpdate: _onTurnDragUpdate,
-            onHorizontalDragEnd: _onTurnDragEnd,
-            onHorizontalDragCancel: _onTurnDragCancel,
+            onHorizontalDragStart: _turnsVertically ? null : _onTurnDragStart,
+            onHorizontalDragUpdate: _turnsVertically ? null : _onTurnDragUpdate,
+            onHorizontalDragEnd: _turnsVertically ? null : _onTurnDragEnd,
+            onHorizontalDragCancel: _turnsVertically ? null : _onTurnDragCancel,
+            onVerticalDragStart: _turnsVertically ? _onTurnDragStart : null,
+            onVerticalDragUpdate: _turnsVertically ? _onTurnDragUpdate : null,
+            onVerticalDragEnd: _turnsVertically ? _onTurnDragEnd : null,
+            onVerticalDragCancel: _turnsVertically ? _onTurnDragCancel : null,
             child: _buildPageSurface(context, paginator),
           ),
         );
@@ -831,6 +858,11 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
         child: _buildPageSheet(context, _currentPage),
       );
       final next = RepaintBoundary(child: _buildPageSheet(context, target));
+      final unit = switch (widget.settings.pageEdge) {
+        AxisDirection.left => const Offset(-1, 0),
+        AxisDirection.down => const Offset(0, 1),
+        _ => const Offset(1, 0),
+      };
       final direction = _turnForward ? -1.0 : 1.0;
       return ClipRect(
         key: const ValueKey('novel-reader-pages'),
@@ -843,11 +875,11 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
               fit: StackFit.expand,
               children: [
                 FractionalTranslation(
-                  translation: Offset(direction * value, 0),
+                  translation: unit * (direction * value),
                   child: current,
                 ),
                 FractionalTranslation(
-                  translation: Offset(-direction * (1 - value), 0),
+                  translation: unit * (-direction * (1 - value)),
                   child: next,
                 ),
               ],
@@ -863,6 +895,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       animation: _turnController,
       forward: _turnForward,
       originY: _turnOriginY,
+      edge: widget.settings.pageEdge,
       paperColor: widget.palette.background,
       turningPage: _buildPageSheet(context, turningIndex),
       turningPageBack: _buildPageSheet(context, turningIndex),

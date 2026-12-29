@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show AxisDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_locale.dart';
@@ -12,8 +13,11 @@ import 'novel_dialogue_style.dart';
 
 enum NovelReaderTheme { paper, dark, white, green, gray }
 
-/// 阅读模式：连续滚动 / 整页翻页。翻页模式固定左到右横向翻页。
+/// 阅读模式：连续滚动 / 整页翻页。
 enum NovelReaderMode { scroll, paged }
+
+/// 翻页模式的前进方向；自动表示由正文排版决定。
+enum NovelPageDirection { auto, leftToRight, rightToLeft, topToBottom }
 
 enum NovelDialogueQuote {
   corner('「」'),
@@ -150,6 +154,7 @@ class NovelReaderSettings {
     this.darkThemeId = defaultDarkThemeId,
     this.keepScreenOn = true,
     this.mode = NovelReaderMode.scroll,
+    this.pageDirection = NovelPageDirection.auto,
     this.realisticPageTurn = true,
     this.instantPageTurn = false,
     this.volumeKey = true,
@@ -230,6 +235,7 @@ class NovelReaderSettings {
       darkThemeId = base.darkThemeId,
       keepScreenOn = base.keepScreenOn,
       mode = base.mode,
+      pageDirection = base.pageDirection,
       realisticPageTurn = base.realisticPageTurn,
       instantPageTurn = base.instantPageTurn,
       volumeKey = base.volumeKey,
@@ -306,6 +312,14 @@ class NovelReaderSettings {
   final String darkThemeId;
   final bool keepScreenOn;
   final NovelReaderMode mode;
+  final NovelPageDirection pageDirection;
+
+  /// 向前翻时书页的活动边：左到右为右侧，右到左为左侧，上到下为底边。
+  AxisDirection get pageEdge => switch (pageDirection) {
+    NovelPageDirection.rightToLeft => AxisDirection.left,
+    NovelPageDirection.topToBottom => AxisDirection.down,
+    _ => AxisDirection.right,
+  };
 
   /// 翻页模式下使用仿真翻页，关闭时使用平移动画；[instantPageTurn] 优先。
   final bool realisticPageTurn;
@@ -447,6 +461,12 @@ class NovelReaderSettings {
       keepScreenOn: jsonBool(json, 'keepScreenOn', fallback: true),
       // 未知/缺失的阅读模式回退滚动：旧版本记录与损坏数据都安全。
       mode: _modeFromJson(jsonString(json, 'mode')),
+      pageDirection:
+          NovelPageDirection.values.asNameMap()[jsonString(
+            json,
+            'pageDirection',
+          )] ??
+          NovelPageDirection.auto,
       realisticPageTurn: jsonBool(json, 'realisticPageTurn', fallback: true),
       instantPageTurn: jsonBool(json, 'instantPageTurn'),
       volumeKey: jsonBool(json, 'volumeKey', fallback: true),
@@ -503,6 +523,7 @@ class NovelReaderSettings {
     'customThemes': _customThemes.map((theme) => theme.toJson()).toList(),
     'keepScreenOn': keepScreenOn,
     'mode': mode.name,
+    'pageDirection': pageDirection.name,
     'realisticPageTurn': realisticPageTurn,
     'instantPageTurn': instantPageTurn,
     'volumeKey': volumeKey,
@@ -531,6 +552,7 @@ class NovelReaderSettings {
     List<NovelReaderCustomTheme>? customThemes,
     bool? keepScreenOn,
     NovelReaderMode? mode,
+    NovelPageDirection? pageDirection,
     bool? realisticPageTurn,
     bool? instantPageTurn,
     bool? volumeKey,
@@ -572,6 +594,7 @@ class NovelReaderSettings {
       darkThemeId: darkThemeId ?? this.darkThemeId,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       mode: mode ?? this.mode,
+      pageDirection: pageDirection ?? this.pageDirection,
       realisticPageTurn: realisticPageTurn ?? this.realisticPageTurn,
       instantPageTurn: instantPageTurn ?? this.instantPageTurn,
       volumeKey: volumeKey ?? this.volumeKey,
@@ -705,6 +728,7 @@ class NovelReaderSettings {
       listEquals(_customThemes, other._customThemes) &&
       keepScreenOn == other.keepScreenOn &&
       mode == other.mode &&
+      pageDirection == other.pageDirection &&
       realisticPageTurn == other.realisticPageTurn &&
       instantPageTurn == other.instantPageTurn &&
       volumeKey == other.volumeKey &&
@@ -749,6 +773,7 @@ class NovelReaderSettings {
       darkDialogueStyle,
       epubOriginalLayout,
       convertToTraditional,
+      pageDirection,
     ),
   );
 }

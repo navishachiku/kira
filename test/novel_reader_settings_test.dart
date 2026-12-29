@@ -1069,4 +1069,29 @@ void main() {
       );
     },
   );
+
+  test('翻页方向随设置保存，未知值回退自动', () {
+    for (final (direction, edge) in [
+      (NovelPageDirection.auto, AxisDirection.right),
+      (NovelPageDirection.leftToRight, AxisDirection.right),
+      (NovelPageDirection.rightToLeft, AxisDirection.left),
+      (NovelPageDirection.topToBottom, AxisDirection.down),
+    ]) {
+      final settings = const NovelReaderSettings().copyWith(
+        pageDirection: direction,
+      );
+      expect(settings.pageEdge, edge);
+      expect(NovelReaderSettings.fromJson(settings.toJson()), settings);
+      expect(settings.copyWith(fontSize: 30).pageDirection, direction);
+    }
+    for (final raw in [
+      const <String, dynamic>{},
+      const {'pageDirection': 'diagonal'},
+    ]) {
+      expect(
+        NovelReaderSettings.fromJson(raw).pageDirection,
+        NovelPageDirection.auto,
+      );
+    }
+  });
 }
