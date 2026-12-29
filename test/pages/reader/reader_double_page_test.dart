@@ -282,6 +282,72 @@ void main() {
     });
   }
 
+  for (final direction in [0, 1, 2]) {
+    testWidgets('自适应随 iPhone Duo 各姿态切换单双页并停在原页（方向 $direction）', (tester) async {
+      const innerFold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const poses = [
+        // 外屏直立、内屏侧躺、内屏直立、外屏侧躺、书本姿态、左右分屏。
+        (DuoDisplay(viewSize: Size(382, 678)), false),
+        (DuoDisplay(viewSize: Size(867, 669), foldBounds: innerFold), true),
+        (
+          DuoDisplay(
+            viewSize: Size(669, 951),
+            foldBounds: Rect.fromLTWH(0, 455.5, 669, 40),
+          ),
+          false,
+        ),
+        (DuoDisplay(viewSize: Size(678, 466)), true),
+        (
+          DuoDisplay(
+            viewSize: Size(951, 669),
+            foldBounds: innerFold,
+            halfOpened: true,
+          ),
+          true,
+        ),
+        (DuoDisplay(viewSize: Size(475, 669)), false),
+      ];
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = poses.first.$1.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(poses.first.$1);
+      addTearDown(duo.dispose);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {
+          'only': _chapter('only', contents: List.filled(8, _portraitPath)),
+        },
+        initialPage: 3,
+        direction: direction,
+        doublePage: false,
+        duo: duo,
+      );
+      Finder page(int index) =>
+          find.byKey(ValueKey('reader-image-only-$index'));
+      await user.setReaderAdaptivePage(true);
+      for (final (pose, double) in poses) {
+        tester.view.physicalSize = pose.viewSize;
+        duo.value = pose;
+        await _settleImages(tester);
+        expect(page(2).hitTestable(), findsOneWidget, reason: '$pose');
+        expect(
+          page(3).hitTestable(),
+          double ? findsOneWidget : findsNothing,
+          reason: '${pose.viewSize}',
+        );
+      }
+      // 开关关闭后回到手动设置；手动双页开关本身从未被改写。
+      tester.view.physicalSize = poses[1].$1.viewSize;
+      duo.value = poses[1].$1;
+      await user.setReaderAdaptivePage(false);
+      await _settleImages(tester);
+      expect(user.readerDoublePage, isFalse);
+      expect(page(3).hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('非首页续读：initialPage 成为跨页首页，不丢那一页', (tester) async {
     // 20 页 + 首图单页：自然分组是 [0] [1,2] [3,4] [5,6] [7,8] [9,10]…。
     // 续读传入第 11 页（下标 10）后，它被登记为锚点：下标 9 拆成落单页，

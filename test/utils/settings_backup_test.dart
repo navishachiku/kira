@@ -331,9 +331,14 @@ void main() {
       // 先改到非默认值，导出，再改成另一组值确认导入能把它覆盖回去。
       await user.setReaderDoublePage(true);
       await user.setReaderDoublePageCoverAlone(false);
+      await user.setReaderAdaptivePage(true);
       final backup = await service.exportPlainText();
       final preferences = preferencesOf(decodeBackup(backup));
       expect(preferences['reader_double_page'], {
+        'type': 'bool',
+        'value': true,
+      });
+      expect(preferences['reader_adaptive_page'], {
         'type': 'bool',
         'value': true,
       });
@@ -342,6 +347,7 @@ void main() {
         'value': false,
       });
 
+      await user.setReaderAdaptivePage(false);
       await user.setReaderDoublePage(false);
       await user.setReaderDoublePageCoverAlone(true);
       await service.importPlainText(

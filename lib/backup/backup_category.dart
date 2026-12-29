@@ -66,6 +66,7 @@ abstract final class BackupSchema {
     'nav_floating_enabled',
     'nav_swipe_enabled',
     'network_auto_test_enabled',
+    'reader_adaptive_page',
     'reader_auto_scroll_enabled',
     'reader_auto_scroll_resume',
     'reader_auto_locate_last_read_chapter',

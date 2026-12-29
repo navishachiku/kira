@@ -357,7 +357,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isPageMode = _user.readerMode == 1;
-    final disableTopToBottom = isPageMode && _user.readerDoublePage;
+    final adaptive = _user.readerAdaptivePage;
+    final disableTopToBottom =
+        isPageMode && !adaptive && _user.readerDoublePage;
     final selectedDirection =
         disableTopToBottom && _user.readerScrollDirection == 2
         ? 0
@@ -393,6 +395,7 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                   onSelectionChanged: (v) {
                     _user.setReaderMode(v.first);
                     if (v.first == 1 &&
+                        !adaptive &&
                         _user.readerDoublePage &&
                         _user.readerScrollDirection == 2) {
                       _user.setReaderScrollDirection(0);
@@ -432,19 +435,38 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                 if (isPageMode) ...[
                   const SizedBox(height: AppSpacing.xs),
                   SwitchListTile(
+                    key: const ValueKey('reader-adaptive-page'),
                     contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.readerDoublePage),
-                    value: _user.readerDoublePage,
+                    title: Text(l10n.readerAdaptivePage),
+                    subtitle: Text(l10n.readerAdaptivePageDesc),
+                    value: adaptive,
                     onChanged: (v) {
-                      _user.setReaderDoublePage(v);
-                      if (v && _user.readerScrollDirection == 2) {
+                      _user.setReaderAdaptivePage(v);
+                      // 回到手动双页时，双页开关不支持上到下。
+                      if (!v &&
+                          _user.readerDoublePage &&
+                          _user.readerScrollDirection == 2) {
                         _user.setReaderScrollDirection(0);
                       }
                       setState(() {});
                       widget.onChanged();
                     },
                   ),
-                  if (_user.readerDoublePage)
+                  if (!adaptive)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.readerDoublePage),
+                      value: _user.readerDoublePage,
+                      onChanged: (v) {
+                        _user.setReaderDoublePage(v);
+                        if (v && _user.readerScrollDirection == 2) {
+                          _user.setReaderScrollDirection(0);
+                        }
+                        setState(() {});
+                        widget.onChanged();
+                      },
+                    ),
+                  if (adaptive || _user.readerDoublePage)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.readerDoublePageCoverAlone),

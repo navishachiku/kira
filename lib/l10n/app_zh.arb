@@ -1491,6 +1491,8 @@
   "readerVolumeKeyPageTurn": "音量键翻页",
   "readerVolumeKeyPageTurnDesc": "音量+上一页，音量-下一页",
   "readerInstantPageTurn": "无动画翻页",
+  "readerAdaptivePage": "自适应",
+  "readerAdaptivePageDesc": "根据屏幕形状自动切换：竖屏单页，横屏双页",
   "readerDoublePage": "双页模式",
   "readerDoublePageCoverAlone": "首页单独显示",
   "readerLongPressZoom": "长按缩放",

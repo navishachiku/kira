@@ -4476,6 +4476,18 @@ abstract class AppLocalizations {
   /// **'无动画翻页'**
   String get readerInstantPageTurn;
 
+  /// No description provided for @readerAdaptivePage.
+  ///
+  /// In zh, this message translates to:
+  /// **'自适应'**
+  String get readerAdaptivePage;
+
+  /// No description provided for @readerAdaptivePageDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据屏幕形状自动切换：竖屏单页，横屏双页'**
+  String get readerAdaptivePageDesc;
+
   /// No description provided for @readerDoublePage.
   ///
   /// In zh, this message translates to:

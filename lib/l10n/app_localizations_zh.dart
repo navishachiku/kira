@@ -2437,6 +2437,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerInstantPageTurn => '无动画翻页';
 
   @override
+  String get readerAdaptivePage => '自适应';
+
+  @override
+  String get readerAdaptivePageDesc => '根据屏幕形状自动切换：竖屏单页，横屏双页';
+
+  @override
   String get readerDoublePage => '双页模式';
 
   @override
@@ -7363,6 +7369,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readerInstantPageTurn => '無動畫翻頁';
+
+  @override
+  String get readerAdaptivePage => '自適應';
+
+  @override
+  String get readerAdaptivePageDesc => '依螢幕形狀自動切換：直式單頁，橫式雙頁';
 
   @override
   String get readerDoublePage => '雙頁模式';

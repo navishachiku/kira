@@ -60,6 +60,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   static const _keyKeepScreenOn = 'reader_keep_screen_on';
   static const _keyInstantPageTurn = 'reader_instant_page_turn';
   static const _keyDoublePage = 'reader_double_page';
+  static const _keyAdaptivePage = 'reader_adaptive_page';
   static const _keyDoublePageCoverAlone = 'reader_double_page_cover_alone';
   static const _keyLongPressZoomEnabled = 'reader_long_press_zoom_enabled';
   static const _keyDoubleTapViewerEnabled = 'reader_double_tap_viewer_enabled';
@@ -156,6 +157,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   bool _keepScreenOn = true;
   bool _instantPageTurn = false;
   bool _doublePage = false;
+  bool _adaptivePage = false;
   bool _doublePageCoverAlone = true;
   bool _longPressZoomEnabled = true;
   bool _doubleTapViewerEnabled = true;
@@ -233,6 +235,9 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   bool get keepScreenOn => _keepScreenOn;
   bool get instantPageTurn => _instantPageTurn;
   bool get doublePage => _doublePage;
+
+  /// 按屏幕形状自动选择单页或双页，开启时 [doublePage] 不生效但保留。
+  bool get adaptivePage => _adaptivePage;
   bool get doublePageCoverAlone => _doublePageCoverAlone;
   bool get longPressZoomEnabled => _longPressZoomEnabled;
   bool get doubleTapViewerEnabled => _doubleTapViewerEnabled;
@@ -342,6 +347,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
     _keepScreenOn = prefs.getBool(_keyKeepScreenOn) ?? true;
     _instantPageTurn = prefs.getBool(_keyInstantPageTurn) ?? false;
     _doublePage = prefs.getBool(_keyDoublePage) ?? false;
+    _adaptivePage = prefs.getBool(_keyAdaptivePage) ?? false;
     _doublePageCoverAlone = prefs.getBool(_keyDoublePageCoverAlone) ?? true;
     _longPressZoomEnabled = prefs.getBool(_keyLongPressZoomEnabled) ?? true;
     _doubleTapViewerEnabled = prefs.getBool(_keyDoubleTapViewerEnabled) ?? true;
@@ -538,6 +544,12 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
     if (_doublePage == value) return;
     _doublePage = value;
     await setBool(_keyDoublePage, value);
+  }
+
+  Future<void> setAdaptivePage(bool value) async {
+    if (_adaptivePage == value) return;
+    _adaptivePage = value;
+    await setBool(_keyAdaptivePage, value);
   }
 
   Future<void> setDoublePageCoverAlone(bool value) async {

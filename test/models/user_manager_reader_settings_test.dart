@@ -144,6 +144,16 @@ void main() {
     skipsSameValue: true,
   );
   testSharedSetting(
+    key: 'reader_adaptive_page',
+    initial: false,
+    changed: true,
+    readFacade: () => user.readerAdaptivePage,
+    readStore: () => user.reader.adaptivePage,
+    writeFacade: user.setReaderAdaptivePage,
+    writeStore: user.reader.setAdaptivePage,
+    skipsSameValue: true,
+  );
+  testSharedSetting(
     key: 'reader_double_page_cover_alone',
     initial: true,
     changed: false,

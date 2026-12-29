@@ -300,6 +300,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// iPhone Duo 当前折成书本姿态（左右两半），翻页模式自动双页。
   bool _bookPose = false;
 
+  /// 页面可用区域宽大于高，「自适应」据此选择双页。
+  bool _wideViewport = false;
+
   /// 上一次实际生效的「首图单独成页」设置。用于识别用户切换该开关时
   /// 清除续读锚点，避免旧锚点锁定奇偶导致开关失效。
   bool? _lastAppliedDoublePageCoverAlone;
@@ -645,7 +648,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncBookPose();
+    _syncScreenShape();
   }
 
   @override
