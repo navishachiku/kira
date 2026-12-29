@@ -7,6 +7,7 @@ import 'package:kira/models/reader_settings.dart';
 import 'package:kira/models/secure_credential_store.dart';
 import 'package:kira/models/user_manager.dart';
 import 'package:kira/utils/reading_history.dart';
+import 'package:kira/utils/screen_posture.dart';
 import 'package:kira/utils/settings_backup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -332,6 +333,16 @@ void main() {
       await user.setReaderDoublePage(true);
       await user.setReaderDoublePageCoverAlone(false);
       await user.setReaderAdaptivePage(true);
+      for (final posture in ScreenPosture.values) {
+        await user.reader.setAdaptiveDoublePage(
+          posture,
+          !user.reader.adaptiveDoublePage(posture),
+        );
+      }
+      final adjusted = [
+        for (final posture in ScreenPosture.values)
+          user.reader.adaptiveDoublePage(posture),
+      ];
       final backup = await service.exportPlainText();
       final preferences = preferencesOf(decodeBackup(backup));
       expect(preferences['reader_double_page'], {
@@ -348,6 +359,7 @@ void main() {
       });
 
       await user.setReaderAdaptivePage(false);
+      await user.reader.resetAdaptiveDoublePage(ScreenPosture.values);
       await user.setReaderDoublePage(false);
       await user.setReaderDoublePageCoverAlone(true);
       await service.importPlainText(
@@ -358,6 +370,11 @@ void main() {
       await user.init(persistMigrations: false);
 
       expect(user.readerDoublePage, isTrue);
+      expect(user.readerAdaptivePage, isTrue);
+      expect([
+        for (final posture in ScreenPosture.values)
+          user.reader.adaptiveDoublePage(posture),
+      ], adjusted);
       expect(user.readerDoublePageCoverAlone, isFalse);
     },
   );

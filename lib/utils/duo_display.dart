@@ -51,12 +51,17 @@ class DuoDisplay {
   ///
   /// 两个 App 分屏时折痕落在窗口边缘，窗口本身就在一侧，同样返回 null。
   Rect? get activeFold {
+    return halfOpened && foldSplitsView ? foldBounds : null;
+  }
+
+  /// 折痕把窗口分成两半；窗口只占一侧（分屏）时为 false。
+  bool get foldSplitsView {
     final fold = foldBounds;
-    if (!halfOpened || fold == null) return null;
+    if (fold == null) return false;
     final (before, after) = fold.height > fold.width
         ? (fold.left, viewSize.width - fold.right)
         : (fold.top, viewSize.height - fold.bottom);
-    return before >= _minFoldSide && after >= _minFoldSide ? fold : null;
+    return before >= _minFoldSide && after >= _minFoldSide;
   }
 
   /// 左右分隔内容的折痕（书本姿态）。
@@ -64,6 +69,10 @@ class DuoDisplay {
     final fold = activeFold;
     return fold != null && fold.height > fold.width ? fold : null;
   }
+
+  /// 只有 iPhone Duo 才有折痕、半折状态或竖排控件；普通 iPhone 的前置摄像头
+  /// 只会体现在 [occlusions]。
+  bool get isFoldable => foldBounds != null || halfOpened || barEdge != null;
 
   factory DuoDisplay.fromEvent(Object? event) {
     if (event is! Map) return none;

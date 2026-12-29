@@ -4485,8 +4485,68 @@ abstract class AppLocalizations {
   /// No description provided for @readerAdaptivePageDesc.
   ///
   /// In zh, this message translates to:
-  /// **'根据屏幕形状自动切换：竖屏单页，横屏双页'**
+  /// **'根据屏幕状态自动切换单页或双页'**
   String get readerAdaptivePageDesc;
+
+  /// No description provided for @readerPostureInner.
+  ///
+  /// In zh, this message translates to:
+  /// **'内屏'**
+  String get readerPostureInner;
+
+  /// No description provided for @readerPostureOuter.
+  ///
+  /// In zh, this message translates to:
+  /// **'外屏'**
+  String get readerPostureOuter;
+
+  /// No description provided for @readerPosturePortrait.
+  ///
+  /// In zh, this message translates to:
+  /// **'直立'**
+  String get readerPosturePortrait;
+
+  /// No description provided for @readerPostureLandscape.
+  ///
+  /// In zh, this message translates to:
+  /// **'横放'**
+  String get readerPostureLandscape;
+
+  /// No description provided for @readerPostureTallWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'竖向窗口'**
+  String get readerPostureTallWindow;
+
+  /// No description provided for @readerPostureWideWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'横向窗口'**
+  String get readerPostureWideWindow;
+
+  /// No description provided for @readerPostureCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前'**
+  String get readerPostureCurrent;
+
+  /// No description provided for @readerPostureSinglePage.
+  ///
+  /// In zh, this message translates to:
+  /// **'单页'**
+  String get readerPostureSinglePage;
+
+  /// No description provided for @readerPostureDoublePage.
+  ///
+  /// In zh, this message translates to:
+  /// **'双页'**
+  String get readerPostureDoublePage;
+
+  /// No description provided for @readerPostureFixedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'半折成书本时固定双页，左右分屏时固定单页'**
+  String get readerPostureFixedHint;
 
   /// No description provided for @readerDoublePage.
   ///

@@ -57,32 +57,29 @@ class _SpreadPosition extends SingleChildLayoutDelegate {
 /// iPhone Duo 书本姿态例外：两种翻页方向都可左右各一页。滚动模式不受影响。
 extension _ReaderDoublePage on _ReaderPageState {
   /// 当前是否真正按双页渲染：翻页模式下，书本姿态一律双页；开启「自适应」
-  /// 时看屏幕形状；其余看双页开关且仅限横向翻页。
+  /// 时看当前屏幕状态的选择；其余看双页开关且仅限横向翻页。
   bool get _isDoublePageMode {
     if (!_isPageMode) return false;
     if (_bookPose) return true;
-    if (_user.readerAdaptivePage) return _wideViewport;
+    if (_user.readerAdaptivePage) {
+      return _user.reader.adaptiveDoublePage(_posture);
+    }
     return _user.readerDoublePage && !_isVerticalPageMode;
   }
 
-  /// 可用区域已扣除 iPhone Duo 侧栏。宽大于高时并排两页各自仍接近整屏高，
-  /// 高大于宽时单页更大；外屏/内屏、直立/侧躺与分屏都由此区分。
-  ({bool bookPose, bool wide}) _screenShape() {
-    final size = MediaQuery.sizeOf(context);
-    return (
-      bookPose: DuoDisplayScope.of(context).verticalFold != null,
-      wide: size.width > size.height,
-    );
-  }
+  ({bool bookPose, ScreenPosture posture}) _screenShape() => (
+    bookPose: DuoDisplayScope.of(context).verticalFold != null,
+    posture: ScreenPostureScope.of(context),
+  );
 
   /// 折叠、展开、旋转或分屏后重新选择单双页，并停在原来那一页。书本姿态
   /// 总是左右各一页，避免单页横跨折痕。
   void _syncScreenShape() {
     final shape = _screenShape();
-    if (_bookPose == shape.bookPose && _wideViewport == shape.wide) return;
+    if (_bookPose == shape.bookPose && _posture == shape.posture) return;
     if (_detail == null || _chain.isEmpty) {
       _bookPose = shape.bookPose;
-      _wideViewport = shape.wide;
+      _posture = shape.posture;
       _lastAppliedDoublePageMode = _isDoublePageMode;
       return;
     }
@@ -92,7 +89,7 @@ extension _ReaderDoublePage on _ReaderPageState {
       final current = _screenShape();
       final wasDouble = _isDoublePageMode;
       _bookPose = current.bookPose;
-      _wideViewport = current.wide;
+      _posture = current.posture;
       if (_isDoublePageMode == wasDouble) return;
       if (_detail == null || _chain.isEmpty) {
         _lastAppliedDoublePageMode = _isDoublePageMode;

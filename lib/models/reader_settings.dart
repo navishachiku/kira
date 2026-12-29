@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_logger.dart';
+import '../utils/screen_posture.dart';
 import 'prefs_store.dart';
 import 'reader_status_prefs.dart';
 import 'reader_tap_layout.dart';
@@ -61,6 +62,28 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   static const _keyInstantPageTurn = 'reader_instant_page_turn';
   static const _keyDoublePage = 'reader_double_page';
   static const _keyAdaptivePage = 'reader_adaptive_page';
+
+  /// 「自适应」下各屏幕状态的（键，默认是否双页）；分屏固定单页，不可调。
+  static const _adaptivePostures = {
+    ScreenPosture.innerPortrait: (
+      'reader_adaptive_double_inner_portrait',
+      false,
+    ),
+    ScreenPosture.innerLandscape: (
+      'reader_adaptive_double_inner_landscape',
+      true,
+    ),
+    ScreenPosture.outerPortrait: (
+      'reader_adaptive_double_outer_portrait',
+      false,
+    ),
+    ScreenPosture.outerLandscape: (
+      'reader_adaptive_double_outer_landscape',
+      false,
+    ),
+    ScreenPosture.portrait: ('reader_adaptive_double_portrait', false),
+    ScreenPosture.landscape: ('reader_adaptive_double_landscape', true),
+  };
   static const _keyDoublePageCoverAlone = 'reader_double_page_cover_alone';
   static const _keyLongPressZoomEnabled = 'reader_long_press_zoom_enabled';
   static const _keyDoubleTapViewerEnabled = 'reader_double_tap_viewer_enabled';
@@ -158,6 +181,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   bool _instantPageTurn = false;
   bool _doublePage = false;
   bool _adaptivePage = false;
+  Map<ScreenPosture, bool> _adaptiveDoublePage = const {};
   bool _doublePageCoverAlone = true;
   bool _longPressZoomEnabled = true;
   bool _doubleTapViewerEnabled = true;
@@ -238,6 +262,10 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
 
   /// 按屏幕形状自动选择单页或双页，开启时 [doublePage] 不生效但保留。
   bool get adaptivePage => _adaptivePage;
+
+  /// 「自适应」在 [posture] 下是否用双页。
+  bool adaptiveDoublePage(ScreenPosture posture) =>
+      _adaptiveDoublePage[posture] ?? _adaptivePostures[posture]?.$2 ?? false;
   bool get doublePageCoverAlone => _doublePageCoverAlone;
   bool get longPressZoomEnabled => _longPressZoomEnabled;
   bool get doubleTapViewerEnabled => _doubleTapViewerEnabled;
@@ -348,6 +376,10 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
     _instantPageTurn = prefs.getBool(_keyInstantPageTurn) ?? false;
     _doublePage = prefs.getBool(_keyDoublePage) ?? false;
     _adaptivePage = prefs.getBool(_keyAdaptivePage) ?? false;
+    _adaptiveDoublePage = {
+      for (final MapEntry(:key, :value) in _adaptivePostures.entries)
+        key: prefs.getBool(value.$1) ?? value.$2,
+    };
     _doublePageCoverAlone = prefs.getBool(_keyDoublePageCoverAlone) ?? true;
     _longPressZoomEnabled = prefs.getBool(_keyLongPressZoomEnabled) ?? true;
     _doubleTapViewerEnabled = prefs.getBool(_keyDoubleTapViewerEnabled) ?? true;
@@ -551,6 +583,21 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
     _adaptivePage = value;
     await setBool(_keyAdaptivePage, value);
   }
+
+  Future<void> setAdaptiveDoublePage(ScreenPosture posture, bool value) async {
+    final entry = _adaptivePostures[posture];
+    if (entry == null || adaptiveDoublePage(posture) == value) return;
+    _adaptiveDoublePage = {..._adaptiveDoublePage, posture: value};
+    await setBool(entry.$1, value);
+  }
+
+  /// 把 [postures] 恢复为默认的单双页。
+  Future<void> resetAdaptiveDoublePage(Iterable<ScreenPosture> postures) =>
+      Future.wait([
+        for (final posture in postures)
+          if (_adaptivePostures[posture] case final entry?)
+            setAdaptiveDoublePage(posture, entry.$2),
+      ]);
 
   Future<void> setDoublePageCoverAlone(bool value) async {
     if (_doublePageCoverAlone == value) return;

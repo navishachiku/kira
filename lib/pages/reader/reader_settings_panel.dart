@@ -353,6 +353,154 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
     );
   }
 
+  /// 「自适应」各屏幕状态的单双页选择；只有折叠设备才分内屏与外屏。
+  Widget _adaptivePostures(AppLocalizations l10n) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final current = ScreenPostureScope.of(context);
+    final foldable = !ScreenPosture.single.contains(current);
+    final postures = foldable ? ScreenPosture.foldable : ScreenPosture.single;
+    // 半折与分屏时没有对应的选项，不标「当前」。
+    final bookPose = DuoDisplayScope.of(context).verticalFold != null;
+
+    Widget row(ScreenPosture posture) {
+      final landscape =
+          posture == ScreenPosture.landscape ||
+          posture == ScreenPosture.innerLandscape ||
+          posture == ScreenPosture.outerLandscape;
+      final inner =
+          posture == ScreenPosture.innerPortrait ||
+          posture == ScreenPosture.innerLandscape;
+      final active = posture == current && !bookPose;
+      final label = AppPlatform.isDesktop
+          ? (landscape
+                ? l10n.readerPostureWideWindow
+                : l10n.readerPostureTallWindow)
+          : (landscape
+                ? l10n.readerPostureLandscape
+                : l10n.readerPosturePortrait);
+      return Container(
+        key: ValueKey('reader-posture-${posture.name}'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: active ? cs.primary.withValues(alpha: 0.08) : null,
+          borderRadius: AppRadius.smR,
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  inner
+                      ? (landscape
+                            ? Icons.menu_book_outlined
+                            : Icons.splitscreen_outlined)
+                      : (landscape
+                            ? Icons.crop_landscape
+                            : Icons.crop_portrait),
+                  size: AppIconSize.lg,
+                  color: cs.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(label, style: tt.bodyMedium),
+                if (active) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    l10n.readerPostureCurrent,
+                    style: AppTypography.meta(tt)?.copyWith(color: cs.primary),
+                  ),
+                ],
+              ],
+            ),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l10n.readerPostureSinglePage),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l10n.readerPostureDoublePage),
+                ),
+              ],
+              selected: {_user.reader.adaptiveDoublePage(posture)},
+              onSelectionChanged: (v) {
+                _user.reader.setAdaptiveDoublePage(posture, v.first);
+                setState(() {});
+                widget.onChanged();
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget header(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.xs,
+      ),
+      child: Text(text, style: tt.labelMedium?.copyWith(color: cs.primary)),
+    );
+
+    return Container(
+      key: const ValueKey('reader-adaptive-postures'),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(color: cs.surface, borderRadius: AppRadius.mdR),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final posture in postures) ...[
+            if (posture == ScreenPosture.innerPortrait)
+              header(l10n.readerPostureInner),
+            if (posture == ScreenPosture.outerPortrait)
+              header(l10n.readerPostureOuter),
+            row(posture),
+          ],
+          if (foldable && AppPlatform.isIOS)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+                0,
+              ),
+              child: Text(
+                l10n.readerPostureFixedHint,
+                style: AppTypography.meta(tt),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              key: const ValueKey('reader-posture-reset'),
+              onPressed: () {
+                _user.reader.resetAdaptiveDoublePage(postures);
+                setState(() {});
+                widget.onChanged();
+              },
+              child: Text(l10n.readerTapRestoreDefault),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -452,6 +600,7 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                       widget.onChanged();
                     },
                   ),
+                  if (adaptive) _adaptivePostures(l10n),
                   if (!adaptive)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,

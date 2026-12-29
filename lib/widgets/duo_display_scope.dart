@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/duo_display.dart';
+import '../utils/screen_posture.dart';
 
 /// 向子树提供 [DuoDisplay]。
 class DuoDisplayScope extends InheritedWidget {
@@ -26,22 +27,90 @@ class DuoDisplayScope extends InheritedWidget {
       oldWidget.display != display;
 }
 
+/// 向子树提供 [ScreenPosture]。
+class ScreenPostureScope extends InheritedWidget {
+  const ScreenPostureScope({
+    super.key,
+    required this.posture,
+    required super.child,
+  });
+
+  final ScreenPosture posture;
+
+  static ScreenPosture of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ScreenPostureScope>()
+          ?.posture ??
+      (MediaQuery.orientationOf(context) == Orientation.landscape
+          ? ScreenPosture.landscape
+          : ScreenPosture.portrait);
+
+  @override
+  bool updateShouldNotify(ScreenPostureScope oldWidget) =>
+      oldWidget.posture != posture;
+}
+
 /// 应用根部的几何注入点。
 ///
 /// 半折时把折痕写进 `MediaQuery.displayFeatures`，系统对话框、弹层与菜单
 /// 会自动落到折痕的一侧。
-class DuoDisplayRoot extends StatelessWidget {
+class DuoDisplayRoot extends StatefulWidget {
   const DuoDisplayRoot({super.key, required this.display, required this.child});
 
   final ValueNotifier<DuoDisplay> display;
   final Widget child;
 
   @override
+  State<DuoDisplayRoot> createState() => _DuoDisplayRootState();
+}
+
+class _DuoDisplayRootState extends State<DuoDisplayRoot> {
+  /// 见过一次折痕就能确定机型；合上后系统不再上报折痕，需要记住。
+  bool _foldable = false;
+  bool _inner = false;
+
+  ScreenPosture _postureOf(
+    DuoDisplay display,
+    bool stale,
+    MediaQueryData media,
+  ) {
+    final size = media.size;
+    final fold = media.displayFeatures.any(
+      (feature) =>
+          feature.type == DisplayFeatureType.fold ||
+          feature.type == DisplayFeatureType.hinge,
+    );
+    _foldable |= display.isFoldable || fold;
+    final landscape = size.width > size.height;
+    if (!_foldable && !FoldableDevice.detected.value) {
+      return landscape ? ScreenPosture.landscape : ScreenPosture.portrait;
+    }
+    if (display.foldBounds != null && !display.foldSplitsView) {
+      return ScreenPosture.split;
+    }
+    // 折叠途中几何未同步时沿用上一次的内外屏判断。
+    if (!stale) {
+      _inner =
+          display.foldBounds != null ||
+          fold ||
+          // Android 部分机型完全展开时不上报折痕，按窗口大小判断。
+          FoldableDevice.detected.value && size.shortestSide >= 600;
+    }
+    return switch ((_inner, landscape)) {
+      (true, true) => ScreenPosture.innerLandscape,
+      (true, false) => ScreenPosture.innerPortrait,
+      (false, true) => ScreenPosture.outerLandscape,
+      (false, false) => ScreenPosture.outerPortrait,
+    };
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<DuoDisplay>(
-      valueListenable: display,
-      child: child,
-      builder: (context, value, child) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([widget.display, FoldableDevice.detected]),
+      child: widget.child,
+      builder: (context, child) {
+        final value = widget.display.value;
         final media = MediaQuery.of(context);
         // 折叠/旋转途中几何与窗口尺寸会短暂不同步，过期数据不参与布局。
         final current =
@@ -50,6 +119,11 @@ class DuoDisplayRoot extends StatelessWidget {
             ? value
             : DuoDisplay.none;
         final fold = current.activeFold;
+        final posture = _postureOf(
+          current,
+          value != DuoDisplay.none && current == DuoDisplay.none,
+          media,
+        );
         return MediaQuery(
           data: fold == null
               ? media
@@ -63,7 +137,10 @@ class DuoDisplayRoot extends StatelessWidget {
                     ),
                   ],
                 ),
-          child: DuoDisplayScope(display: current, child: child!),
+          child: ScreenPostureScope(
+            posture: posture,
+            child: DuoDisplayScope(display: current, child: child!),
+          ),
         );
       },
     );

@@ -29,7 +29,10 @@ import '../models/reader_tap_layout.dart';
 import '../models/user_manager.dart';
 import '../repositories/comic_detail_repository.dart';
 import '../routing/app_router.dart';
+import '../theme/app_icon_sizes.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
 import '../theme/reader_chrome.dart';
 import '../utils/adaptive_motion.dart';
 import '../utils/app_logger.dart';
@@ -44,6 +47,7 @@ import '../utils/network_error.dart';
 import '../utils/reader_system_ui.dart';
 import '../utils/reading_history.dart';
 import '../utils/reading_stats.dart';
+import '../utils/screen_posture.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/collapsible_content.dart';
@@ -300,8 +304,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// iPhone Duo 当前折成书本姿态（左右两半），翻页模式自动双页。
   bool _bookPose = false;
 
-  /// 页面可用区域宽大于高，「自适应」据此选择双页。
-  bool _wideViewport = false;
+  /// 当前屏幕状态，「自适应」据此选择单双页。
+  ScreenPosture _posture = ScreenPosture.portrait;
 
   /// 上一次实际生效的「首图单独成页」设置。用于识别用户切换该开关时
   /// 清除续读锚点，避免旧锚点锁定奇偶导致开关失效。

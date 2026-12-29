@@ -14,6 +14,7 @@ import 'package:kira/utils/bookmark_store.dart';
 import 'package:kira/utils/double_page_layout.dart';
 import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/reading_history.dart';
+import 'package:kira/utils/screen_posture.dart';
 import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/pinch_zoomable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -287,7 +288,10 @@ void main() {
       const innerFold = Rect.fromLTWH(455.5, 0, 40, 669);
       const poses = [
         // 外屏直立、内屏侧躺、内屏直立、外屏侧躺、书本姿态、左右分屏。
-        (DuoDisplay(viewSize: Size(382, 678)), false),
+        (
+          DuoDisplay(viewSize: Size(382, 678), barEdge: DuoBarEdge.right),
+          false,
+        ),
         (DuoDisplay(viewSize: Size(867, 669), foldBounds: innerFold), true),
         (
           DuoDisplay(
@@ -296,7 +300,7 @@ void main() {
           ),
           false,
         ),
-        (DuoDisplay(viewSize: Size(678, 466)), true),
+        (DuoDisplay(viewSize: Size(678, 466)), false),
         (
           DuoDisplay(
             viewSize: Size(951, 669),
@@ -305,7 +309,13 @@ void main() {
           ),
           true,
         ),
-        (DuoDisplay(viewSize: Size(475, 669)), false),
+        (
+          DuoDisplay(
+            viewSize: Size(475, 669),
+            foldBounds: Rect.fromLTWH(455, 0, 20, 669),
+          ),
+          false,
+        ),
       ];
       tester.view
         ..devicePixelRatio = 1
@@ -337,6 +347,15 @@ void main() {
           reason: '${pose.viewSize}',
         );
       }
+      // 微调只影响对应状态，并立即生效。
+      tester.view.physicalSize = poses[3].$1.viewSize;
+      duo.value = poses[3].$1;
+      await user.reader.setAdaptiveDoublePage(
+        ScreenPosture.outerLandscape,
+        true,
+      );
+      await _settleImages(tester);
+      expect(page(3).hitTestable(), findsOneWidget);
       // 开关关闭后回到手动设置；手动双页开关本身从未被改写。
       tester.view.physicalSize = poses[1].$1.viewSize;
       duo.value = poses[1].$1;
@@ -344,6 +363,73 @@ void main() {
       await _settleImages(tester);
       expect(user.readerDoublePage, isFalse);
       expect(page(3).hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final foldable in [true, false]) {
+    testWidgets('自适应子选项按机型显示并可微调、恢复默认（折叠机=$foldable）', (tester) async {
+      final duo = ValueNotifier(
+        foldable
+            ? const DuoDisplay(
+                viewSize: Size(951, 669),
+                foldBounds: Rect.fromLTWH(455.5, 0, 40, 669),
+              )
+            : DuoDisplay.none,
+      );
+      addTearDown(duo.dispose);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = foldable ? const Size(951, 669) : const Size(360, 780);
+      addTearDown(tester.view.reset);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {'only': _chapter('only', pages: 10)},
+        doublePage: false,
+        duo: duo,
+      );
+      await _settleImages(tester);
+      await tester.tapAt(
+        foldable ? const Offset(475, 334) : const Offset(180, 390),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('reader-adaptive-postures')),
+        findsNothing,
+      );
+      await tester.tap(find.text('自适应'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('内屏'), foldable ? findsOneWidget : findsNothing);
+      expect(find.text('外屏'), foldable ? findsOneWidget : findsNothing);
+      expect(find.text('直立'), findsNWidgets(foldable ? 2 : 1));
+      expect(find.text('当前'), findsOneWidget);
+      expect(find.text('双页模式'), findsNothing);
+      final posture = foldable
+          ? ScreenPosture.innerLandscape
+          : ScreenPosture.portrait;
+      final row = find.byKey(ValueKey('reader-posture-${posture.name}'));
+      expect(
+        find.descendant(of: row, matching: find.text('当前')),
+        findsOneWidget,
+      );
+      final target = find.descendant(
+        of: row,
+        matching: find.text(foldable ? '单页' : '双页'),
+      );
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(user.reader.adaptiveDoublePage(posture), !foldable);
+      final reset = find.byKey(const ValueKey('reader-posture-reset'));
+      await tester.ensureVisible(reset);
+      await tester.pumpAndSettle();
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(user.reader.adaptiveDoublePage(posture), foldable);
       expect(tester.takeException(), isNull);
     });
   }

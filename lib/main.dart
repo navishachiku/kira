@@ -44,6 +44,7 @@ import 'utils/kira_links.dart';
 import 'utils/network_proxy.dart';
 import 'utils/novel_download_manager.dart';
 import 'utils/novel_traditional.dart';
+import 'utils/screen_posture.dart';
 import 'utils/settings_backup.dart';
 import 'utils/update_package_cache.dart';
 import 'widgets/app_sheet.dart';
@@ -406,6 +407,7 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
     }
     _user.addListener(_onChanged);
     DuoDisplayService.instance.start();
+    unawaited(FoldableDevice.detect());
     WidgetsBinding.instance.addObserver(this);
     // 先尝试自动同步最近配置变化，再启动定时备份，避免旧设备抢先上传覆盖远端最新备份。
     _backupAutoSync = ref.read(backupAutoSyncProvider);

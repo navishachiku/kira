@@ -165,6 +165,10 @@ class MainActivity : FlutterActivity() {
                         setWindowPreferredRefreshRate(refreshRate)
                         result.success(null)
                     }
+                    // API 30 的 FEATURE_SENSOR_HINGE_ANGLE；旧系统没有该特性，返回 false。
+                    "hasHinge" -> result.success(
+                        packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle")
+                    )
                     "getSupportedRefreshRates" -> result.success(getSupportedRefreshRates())
                     else -> result.notImplemented()
                 }
