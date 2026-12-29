@@ -20,7 +20,9 @@ import android.os.IBinder
 class NovelTtsMediaService : Service() {
     private var mediaSession: MediaSession? = null
     private var noisyRegistered = false
-    private var currentTitle: String = "轻小说听书"
+    // 文案由 Dart 侧随界面语言传入；括号内仅为缺省值。
+    private var labels: Map<String, String> = emptyMap()
+    private var currentTitle: String = ""
     private var currentSubtitle: String = ""
     private var isPlaying: Boolean = false
 
@@ -73,7 +75,14 @@ class NovelTtsMediaService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_UPDATE -> {
-                currentTitle = intent.getStringExtra(EXTRA_TITLE)?.ifBlank { "轻小说听书" } ?: "轻小说听书"
+                @Suppress("DEPRECATION", "UNCHECKED_CAST")
+                val updated = intent.getSerializableExtra(EXTRA_LABELS) as? Map<String, String>
+                if (updated != null && updated != labels) {
+                    labels = updated
+                    ensureChannel()
+                }
+                currentTitle = intent.getStringExtra(EXTRA_TITLE)?.ifBlank { null }
+                    ?: label("channel", "轻小说听书")
                 currentSubtitle = intent.getStringExtra(EXTRA_SUBTITLE) ?: ""
                 isPlaying = intent.getBooleanExtra(EXTRA_PLAYING, false)
                 updateSessionAndNotification()
@@ -115,13 +124,16 @@ class NovelTtsMediaService : Service() {
         stopSelf()
     }
 
+    private fun label(key: String, fallback: String): String =
+        labels[key]?.ifBlank { null } ?: fallback
+
+    /** 重复创建同一渠道只会更新名称，不改动用户的渠道设置。 */
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "轻小说听书",
+            label("channel", "轻小说听书"),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             setShowBadge(false)
@@ -189,7 +201,7 @@ class NovelTtsMediaService : Service() {
         } else {
             android.R.drawable.ic_media_play
         }
-        val toggleLabel = if (isPlaying) "暂停" else "播放"
+        val toggleLabel = if (isPlaying) label("pause", "暂停") else label("play", "播放")
 
         builder
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -202,7 +214,7 @@ class NovelTtsMediaService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_previous,
-                    "上一句",
+                    label("previous", "上一句"),
                     servicePendingIntent(ACTION_PREV, 1),
                 ).build(),
             )
@@ -216,14 +228,14 @@ class NovelTtsMediaService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_next,
-                    "下一句",
+                    label("next", "下一句"),
                     servicePendingIntent(ACTION_NEXT, 3),
                 ).build(),
             )
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_menu_close_clear_cancel,
-                    "关闭",
+                    label("close", "关闭"),
                     servicePendingIntent(ACTION_STOP, 4),
                 ).build(),
             )
@@ -259,5 +271,6 @@ class NovelTtsMediaService : Service() {
         const val EXTRA_TITLE = "title"
         const val EXTRA_SUBTITLE = "subtitle"
         const val EXTRA_PLAYING = "playing"
+        const val EXTRA_LABELS = "labels"
     }
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/json_helpers.dart';
 import '../utils/novel_traditional.dart';
@@ -398,7 +399,7 @@ class NovelReaderSettings {
       themes.add(
         NovelReaderCustomTheme(
           id: legacyCustomThemeId,
-          name: '自定义',
+          name: AppLocale.l10n.appearanceCustomFontBadge,
           backgroundColor: jsonInt(
             json,
             'customBackgroundColor',

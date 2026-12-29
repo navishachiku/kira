@@ -97,6 +97,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>用于连接你手动配置的局域网代理或 WebDAV 服务。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

@@ -29,10 +29,12 @@ import 'repositories/novel_bookshelf_repository.dart';
 import 'routing/app_router.dart';
 import 'theme/app_radius.dart';
 import 'theme/app_typography.dart';
+import 'utils/app_locale.dart';
 import 'utils/app_logger.dart';
 import 'utils/app_platform.dart';
 import 'utils/app_storage.dart';
 import 'utils/app_update.dart';
+import 'utils/chinese_converter.dart';
 import 'utils/display_mode_preference.dart';
 import 'utils/download_foreground_controller.dart';
 import 'utils/download_manager.dart';
@@ -72,14 +74,6 @@ Future<void> _clearExpiredCacheInBackground() async {
       ),
     );
   }
-}
-
-Locale _parseLocale(String raw) {
-  // 仅支持 'zh' 和 'zh-Hant'
-  if (raw == 'zh-Hant') {
-    return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
-  }
-  return const Locale('zh');
 }
 
 void main() {
@@ -194,6 +188,8 @@ Future<void> _bootstrap() async {
   });
   await AppLogger.instance.init();
   await _startupStep('user_manager', () => UserManager().init());
+  // 繁体界面下错误原因、公告等文本需要词库，提前在后台加载。
+  if (AppLocale.isTraditional) unawaited(ChineseConverter.warmUp());
   await _startupStep('network_proxy', NetworkProxy.init);
   // 恢复漫画与轻小说持久化下载队列并自动续传。
   final comicDownloads = DownloadManager();
@@ -778,7 +774,10 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
       themeMode: _user.themeMode,
       routerConfig: _router,
       scaffoldMessengerKey: _messengerKey,
-      locale: _user.locale.isEmpty ? null : _parseLocale(_user.locale),
+      // 空值跟随系统，由下面的回调判定简繁。
+      locale: _user.locale.isEmpty ? null : AppLocale.current,
+      localeListResolutionCallback: (locales, _) =>
+          AppLocale.fromSystem(locales),
     );
   }
 }

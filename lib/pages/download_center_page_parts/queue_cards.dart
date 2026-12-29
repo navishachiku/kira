@@ -122,7 +122,7 @@ class _NovelQueueTaskCard extends StatelessWidget {
               if (task.error != null && task.error!.trim().isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  task.error!,
+                  AppLocale.text(task.error!),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: tt.labelSmall?.copyWith(color: cs.error),

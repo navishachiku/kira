@@ -23,14 +23,16 @@ class NovelTtsMediaChannel(
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "update" -> {
-                val title = call.argument<String>("title") ?: "轻小说听书"
+                val title = call.argument<String>("title") ?: ""
                 val subtitle = call.argument<String>("subtitle") ?: ""
                 val playing = call.argument<Boolean>("playing") ?: false
+                val labels = call.argument<Map<String, String>>("labels") ?: emptyMap()
                 val intent = Intent(context, NovelTtsMediaService::class.java).apply {
                     action = NovelTtsMediaService.ACTION_UPDATE
                     putExtra(NovelTtsMediaService.EXTRA_TITLE, title)
                     putExtra(NovelTtsMediaService.EXTRA_SUBTITLE, subtitle)
                     putExtra(NovelTtsMediaService.EXTRA_PLAYING, playing)
+                    putExtra(NovelTtsMediaService.EXTRA_LABELS, HashMap(labels))
                 }
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

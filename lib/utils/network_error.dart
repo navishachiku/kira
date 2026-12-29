@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_locale.dart';
 import 'app_logger.dart';
 
 /// App-wide network error helpers.
@@ -103,6 +104,7 @@ class NetworkError {
     return false;
   }
 
+  /// 面向界面的错误文本；繁体界面下转为繁体，code 210 的响应体保持原样。
   static String message(Object error, {AppLocalizations? l10n}) {
     if (isRateLimited(error)) return rateLimitMessage(l10n);
     if (error is DioException) {
@@ -114,7 +116,7 @@ class NetworkError {
         return data is String ? data : jsonEncode(data);
       }
       final dataMessage = _messageFromData(data);
-      if (dataMessage != null) return dataMessage;
+      if (dataMessage != null) return AppLocale.text(dataMessage);
       final message = error.message;
       final responseCode = _codeFromData(data);
       if (l10n != null && responseCode != null) {
@@ -123,10 +125,10 @@ class NetworkError {
       if (message != null &&
           message.isNotEmpty &&
           message != _fallbackRateLimitMessage) {
-        return message;
+        return AppLocale.text(message);
       }
     }
-    return error.toString();
+    return AppLocale.text(error.toString());
   }
 
   /// 面向界面的错误详情：始终保留上游/底层原因，供「操作失败：{detail}」

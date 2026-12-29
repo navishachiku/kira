@@ -9,6 +9,7 @@ import '../../theme/app_icon_sizes.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/reader_chrome.dart';
+import '../../utils/app_locale.dart';
 import '../../utils/novel_tts/novel_tts_controller.dart';
 import '../../widgets/duo_display_scope.dart';
 import 'novel_reader_document.dart';
@@ -83,7 +84,7 @@ class NovelTtsBar extends StatelessWidget {
 
   String _statusLabel(AppLocalizations l10n) {
     if (controller.status == NovelTtsStatus.error) {
-      return controller.errorMessage ?? l10n.novelTtsRetry;
+      return AppLocale.text(controller.errorMessage ?? l10n.novelTtsRetry);
     }
     if (controller.isLoading) {
       return l10n.novelTtsLoading;

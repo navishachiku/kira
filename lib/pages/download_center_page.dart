@@ -8,6 +8,7 @@ import '../models/user_manager.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_status_colors.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/download_manager.dart';
 import '../utils/novel_download_manager.dart';

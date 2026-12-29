@@ -11,6 +11,7 @@ import '../models/user_manager.dart';
 import '../theme/app_icon_sizes.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/network_error.dart';
 import '../utils/remote_notice_service.dart';
@@ -676,7 +677,7 @@ class _NoticeContent extends StatelessWidget {
       children: [
         NoticeHeading(
           type: notice.type,
-          title: notice.title,
+          title: AppLocale.text(notice.title),
           trailing: Text(
             TimeFormat.relative(
               notice.publishedAt,
@@ -696,7 +697,10 @@ class _NoticeContent extends StatelessWidget {
         ],
         if (expanded) ...[
           const SizedBox(height: AppSpacing.md),
-          _NoticePlainText(data: notice.content, linkColor: style.accent),
+          _NoticePlainText(
+            data: AppLocale.text(notice.content),
+            linkColor: style.accent,
+          ),
           if (notice.url != null) ...[
             const SizedBox(height: AppSpacing.md),
             Align(

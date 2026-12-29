@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/app_icon_sizes.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/app_locale.dart';
 import '../../utils/novel_tts/novel_tts_controller.dart';
 import '../../utils/novel_tts/novel_tts_settings.dart';
 import '../../utils/novel_tts/novel_tts_voice.dart';
@@ -49,14 +50,16 @@ class _NovelTtsSettingsSheetState extends State<NovelTtsSettingsSheet> {
       for (final voice in _femaleVoices)
         SelectItem(
           voice.id,
-          '${voice.name} · ${voice.description}',
+          AppLocale.text('${voice.name} · ${voice.description}'),
           icon: _voiceGenderIcon(true),
           iconColor: femaleColor,
         ),
       for (var i = 0; i < _maleVoices.length; i++)
         SelectItem(
           _maleVoices[i].id,
-          '${_maleVoices[i].name} · ${_maleVoices[i].description}',
+          AppLocale.text(
+            '${_maleVoices[i].name} · ${_maleVoices[i].description}',
+          ),
           icon: _voiceGenderIcon(false),
           iconColor: maleColor,
           dividerBefore: i == 0,
@@ -209,14 +212,14 @@ class _NovelTtsSettingsSheetState extends State<NovelTtsSettingsSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        voice.name,
+                        AppLocale.text(voice.name),
                         style: tt.bodyMedium?.copyWith(
                           color: selected ? cs.primary : null,
                           fontWeight: selected ? FontWeight.w600 : null,
                         ),
                       ),
                       Text(
-                        voice.description,
+                        AppLocale.text(voice.description),
                         style: tt.bodySmall?.copyWith(
                           color: cs.onSurfaceVariant,
                         ),

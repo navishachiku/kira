@@ -33,7 +33,8 @@ extension _UpdateCardBuilders on _UpdateCardState {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _showNotesFullscreen(cs, info.releaseNotes),
+          onTap: () =>
+              _showNotesFullscreen(cs, AppLocale.text(info.releaseNotes)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
@@ -62,7 +63,10 @@ extension _UpdateCardBuilders on _UpdateCardState {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _showNotesFullscreen(cs, info.releaseNotes),
+                  onPressed: () => _showNotesFullscreen(
+                    cs,
+                    AppLocale.text(info.releaseNotes),
+                  ),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 8),

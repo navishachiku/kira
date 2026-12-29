@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../utils/app_dio.dart';
+import '../utils/app_locale.dart';
 
 part 'ai_api_parts/ai_api_client.dart';
 part 'ai_api_parts/ai_settings_providers.dart';
@@ -184,18 +184,16 @@ class AiSettings extends ChangeNotifier {
   /// Legacy built-in spoiler preset ID, kept only for migration.
   static const presetSpoilerId = 'spoiler';
 
-  static AppLocalizations get _l10n {
-    final locale = PlatformDispatcher.instance.locale;
-    if (locale.languageCode == 'zh' && locale.scriptCode == 'Hant') {
-      return lookupAppLocalizations(
-        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-      );
-    }
-    return lookupAppLocalizations(const Locale('zh'));
-  }
+  static AppLocalizations get _l10n => AppLocale.l10n;
 
-  static String get _legacyDefaultPromptBasic =>
-      _l10n.aiLegacyDefaultPromptBasic;
+  /// 未被用户改过的内置提示词：旧版默认，以及另一种界面语言下保存的默认。
+  static bool _isStockPromptBasic(PromptPreset preset) =>
+      const [AppLocale.simplified, AppLocale.traditional].any((locale) {
+        final l10n = lookupAppLocalizations(locale);
+        return preset.prompt == l10n.aiLegacyDefaultPromptBasic ||
+            locale != AppLocale.current &&
+                preset.prompt == l10n.aiDefaultPromptBasic;
+      });
   static String get defaultPromptBasic => _l10n.aiDefaultPromptBasic;
 
   /// Requirements appended to the active prompt when spoiler analysis is enabled.
@@ -391,7 +389,7 @@ class AiSettings extends ChangeNotifier {
   PromptPreset _migrateStoredPreset(PromptPreset preset) {
     if (preset.id == presetBasicId &&
         preset.isBuiltIn &&
-        preset.prompt == _legacyDefaultPromptBasic) {
+        _isStockPromptBasic(preset)) {
       return builtInPresets.first;
     }
     return preset;

@@ -35,6 +35,7 @@ class NovelTtsMediaBridge {
     required String title,
     required String subtitle,
     required bool playing,
+    required Map<String, String> labels,
   }) async {
     if (!_supported) return;
     try {
@@ -42,6 +43,7 @@ class NovelTtsMediaBridge {
         'title': title,
         'subtitle': subtitle,
         'playing': playing,
+        'labels': labels,
       });
     } on MissingPluginException {
       // 测试环境或不支持的平台静默忽略。

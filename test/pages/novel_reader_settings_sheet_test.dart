@@ -1931,7 +1931,7 @@ void main() {
         final realisticTile = find.byKey(
           const ValueKey('novel-realistic-page-turn'),
         );
-        final label = locale.scriptCode == 'Hant' ? '仿真翻頁' : '仿真翻页';
+        final label = locale.scriptCode == 'Hant' ? '擬真翻頁' : '仿真翻页';
         expect(
           find.descendant(of: realisticTile, matching: find.text(label)),
           findsOneWidget,

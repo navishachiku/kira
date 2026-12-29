@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_icon_switcher.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/font_manager.dart';
 import 'app_theme_option.dart';
@@ -151,7 +152,7 @@ class ThemeSettings extends PrefsStore {
     if (_themeColor == customThemeOptionId) {
       return AppThemeOption(
         id: customThemeOptionId,
-        label: '自定',
+        label: AppLocale.l10n.appearanceCustomFontBadge,
         seedColor: customThemeColor,
       );
     }

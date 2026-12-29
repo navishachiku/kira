@@ -5285,7 +5285,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get openDownloadFolder => '開啟下載位置';
 
   @override
-  String get batchManage => '批量管理';
+  String get batchManage => '批次管理';
 
   @override
   String get comicLabel => '漫畫';
@@ -6246,7 +6246,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiConfigSend => '傳送';
 
   @override
-  String get aiConfigReadyEmptyHint => '設定 AI 後可以在章節評論中用於總結評論和屏蔽劇透';
+  String get aiConfigReadyEmptyHint => '設定 AI 後可以在章節評論中用於總結評論和隱藏劇透';
 
   @override
   String get aiConfigSetupEmptyHint => '先在右上角設定介面';
@@ -6487,7 +6487,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get statsClearConfirmContent => '將刪除全部閱讀統計資料，此操作不可復原。';
 
   @override
-  String get statsSettings => '閱讀統計設置';
+  String get statsSettings => '閱讀統計設定';
 
   @override
   String get bookmarkAdd => '新增書籤';
@@ -7733,7 +7733,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appLogClearTitle => '清空錯誤日誌';
 
   @override
-  String get appLogClearContent => '確定要刪除本地保存的錯誤日誌嗎？';
+  String get appLogClearContent => '確定要刪除儲存在本機的錯誤日誌嗎？';
 
   @override
   String get appLogCleared => '錯誤日誌已清空';
@@ -7756,7 +7756,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appLogLevel => '日誌級別';
 
   @override
-  String get appLogLevelDebug => '調試';
+  String get appLogLevelDebug => '偵錯';
 
   @override
   String get appLogLevelInfo => '資訊';
@@ -8105,7 +8105,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get commentSettingsAiSummaryDisabled => '未啟用';
 
   @override
-  String get commentSettingsConfigureAiFirst => '請先在「我的 → AI配置」中配置 API 密鑰';
+  String get commentSettingsConfigureAiFirst => '請先在「我的 → AI配置」中配置 API 金鑰';
 
   @override
   String get commentSettingsCollapseAiComment => '折疊 AI 評論';
@@ -8152,31 +8152,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get commentSettingsBlacklistSection => '黑名單';
 
   @override
-  String get commentSettingsBlacklistDesc => '長按評論可選擇「屏蔽用戶」，被屏蔽的評論將不再顯示。';
+  String get commentSettingsBlacklistDesc => '長按評論可選擇「封鎖使用者」，被封鎖的評論將不再顯示。';
 
   @override
   String get commentSettingsClearBlacklist => '清空黑名單';
 
   @override
-  String get commentSettingsAnonymousUser => '匿名用戶';
+  String get commentSettingsAnonymousUser => '匿名使用者';
 
   @override
   String get commentSettingsRemoveFromBlacklist => '移出黑名單';
 
   @override
-  String get commentSettingsBlockwordsSection => '屏蔽詞';
+  String get commentSettingsBlockwordsSection => '封鎖詞';
 
   @override
-  String get commentSettingsBlockwordsDesc => '包含屏蔽詞的評論將被自動過濾，大小寫不敏感。';
+  String get commentSettingsBlockwordsDesc => '包含封鎖詞的評論將被自動過濾，大小寫不敏感。';
 
   @override
-  String get commentSettingsBlockwordsHint => '輸入屏蔽詞';
+  String get commentSettingsBlockwordsHint => '輸入封鎖詞';
 
   @override
-  String get commentSettingsClearBlockwords => '清空屏蔽詞';
+  String get commentSettingsClearBlockwords => '清空封鎖詞';
 
   @override
-  String get commentSettingsBlockGroupSpam => '屏蔽群號廣告';
+  String get commentSettingsBlockGroupSpam => '封鎖群號廣告';
 
   @override
   String get commentSettingsBlockGroupSpamDesc => '同時包含「群」和 8~12 位數字的評論將被自動過濾';
@@ -8891,7 +8891,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupWebDavConflict => '無法儲存至此資料夾，原有備份未被覆蓋。';
 
   @override
-  String get backupPreviewContents => '內容占比（壓縮前）';
+  String get backupPreviewContents => '內容佔比（壓縮前）';
 
   @override
   String get backupEmptyCategory => '沒有內容，還原後將清空';
@@ -9497,7 +9497,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get novelReaderSettings => '閱讀設定';
 
   @override
-  String get novelReaderRealisticPageTurn => '仿真翻頁';
+  String get novelReaderRealisticPageTurn => '擬真翻頁';
 
   @override
   String get novelReaderTypography => '排版';
