@@ -18,6 +18,7 @@ class DuoDisplay {
   const DuoDisplay({
     this.viewSize = Size.zero,
     this.barEdge,
+    this.barRegion,
     this.foldBounds,
     this.halfOpened = false,
     this.occlusions = const [],
@@ -31,6 +32,10 @@ class DuoDisplay {
 
   /// 系统把状态栏与控件竖排到哪一侧；横排时为 null。
   final DuoBarEdge? barEdge;
+
+  /// 系统给自定义竖排工具栏的版面区域，已避开状态栏与实时活动；
+  /// 系统未提供时为 null。
+  final Rect? barRegion;
 
   /// 折痕占用的条带（含边距），仅内屏有值，完全展开时也有。
   final Rect? foldBounds;
@@ -84,6 +89,7 @@ class DuoDisplay {
         'right' => DuoBarEdge.right,
         _ => null,
       },
+      barRegion: _rect(jsonMap(json, 'barRegion')),
       foldBounds: _rect(jsonMap(json, 'fold')),
       halfOpened: jsonBool(json, 'halfOpened'),
       occlusions: [
@@ -118,6 +124,7 @@ class DuoDisplay {
       other is DuoDisplay &&
       other.viewSize == viewSize &&
       other.barEdge == barEdge &&
+      other.barRegion == barRegion &&
       other.foldBounds == foldBounds &&
       other.halfOpened == halfOpened &&
       other.hasSideBack == hasSideBack &&
@@ -127,6 +134,7 @@ class DuoDisplay {
   int get hashCode => Object.hash(
     viewSize,
     barEdge,
+    barRegion,
     foldBounds,
     halfOpened,
     hasSideBack,

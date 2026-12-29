@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kira/pages/comic_detail/reading_actions.dart';
@@ -187,15 +189,32 @@ void main() {
     expect(taps, 2);
   });
 
-  testWidgets('系统占用区变高或反复旋转后，续读按钮仍在侧栏且不压工具图标', (tester) async {
+  testWidgets('侧栏变矮时续读按钮不动，放不下的操作收进「更多」菜单', (tester) async {
     addTearDown(tester.view.reset);
     var continued = 0;
+    var topped = 0;
     pose(tester, _innerWithStatus(120));
+    IconButton tool(IconData icon, String name, [VoidCallback? onPressed]) =>
+        IconButton(
+          icon: Icon(icon),
+          tooltip: name,
+          onPressed: onPressed ?? () {},
+        );
     await tester.pumpWidget(
       app(
         DuoPageFrame(
           child: Builder(
             builder: (context) => Scaffold(
+              appBar: AppBar(
+                automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+                actions: DuoPageFrame.actions(context, [
+                  tool(Icons.download, 'download'),
+                  tool(Icons.bookmark, 'bookmark'),
+                  tool(Icons.share, 'share'),
+                  if (DuoSideFloating.isCompact(context))
+                    tool(Icons.arrow_upward_rounded, 'top', () => topped++),
+                ], hasFloating: true),
+              ),
               body: Stack(
                 children: [
                   Positioned(
@@ -206,7 +225,7 @@ void main() {
                       onContinue: () => continued++,
                       nextLabel: '第136话',
                       onNext: () {},
-                      onBackToTop: () {},
+                      onBackToTop: () => topped++,
                     ),
                   ),
                 ],
@@ -217,47 +236,80 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // 首页路由没有返回键，图标留在标题栏；推入一层后才竖排进侧栏。
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    final page = tester.widget<DuoPageFrame>(find.byType(DuoPageFrame));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => page)));
+    await tester.pumpAndSettle();
 
-    void expectInSide(double statusHeight) {
-      const toolsHeight = 4 + 48.0 * 4;
-      for (final icon in [
-        Icons.play_arrow,
-        Icons.skip_next,
-        Icons.arrow_upward_rounded,
-      ]) {
-        final rect = tester.getRect(find.byIcon(icon));
-        expect(rect.left, greaterThanOrEqualTo(867), reason: '$icon');
-        expect(rect.top, greaterThanOrEqualTo(statusHeight + toolsHeight));
-        expect(rect.bottom, lessThanOrEqualTo(669 - 34));
+    var taps = 0;
+    Future<void> expectInRail(double left, double top, double bottom) async {
+      final rail = [
+        for (final finder in [
+          find.byType(BackButton),
+          find.byIcon(Icons.download),
+          find.byIcon(Icons.bookmark),
+          find.byIcon(Icons.share),
+          find.byIcon(Icons.more_horiz),
+          find.byIcon(Icons.arrow_upward_rounded),
+          find.byIcon(Icons.skip_next),
+          find.byIcon(Icons.play_arrow),
+        ])
+          if (finder.evaluate().isNotEmpty) tester.getRect(finder),
+      ];
+      for (final (index, rect) in rail.indexed) {
+        expect(rect.left, greaterThanOrEqualTo(left));
+        expect(rect.top, greaterThanOrEqualTo(top));
+        expect(rect.bottom, lessThanOrEqualTo(bottom));
+        if (index > 0) {
+          expect(rect.top, greaterThanOrEqualTo(rail[index - 1].bottom));
+        }
       }
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      expect(continued, ++taps);
       expect(tester.takeException(), isNull);
     }
 
-    var taps = 0;
-    for (final height in [120.0, 250.0, 300.0, 120.0]) {
-      pose(tester, _innerWithStatus(height));
-      await tester.pumpAndSettle();
-      expectInSide(height);
-      await tester.tap(find.byIcon(Icons.play_arrow));
-      expect(continued, ++taps);
+    // 内屏：空间充足时全部展开。
+    await expectInRail(867, 120, 669 - 34);
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+
+    // 通话等实时活动撑高占用区：下方的图标依次收进菜单。
+    pose(tester, _innerWithStatus(300));
+    await tester.pumpAndSettle();
+    await expectInRail(867, 300, 669 - 34);
+    expect(find.byIcon(Icons.share), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    for (final name in ['share', 'top']) {
+      expect(find.text(name), findsOneWidget);
     }
-    // 闭合横持：系统占用区在底部，空闲段在上方；实时活动撑高后仍在侧栏。
-    for (final height in [82.0, 150.0]) {
+    await tester.tap(find.text('top'));
+    await tester.pumpAndSettle();
+    expect(topped, 1);
+
+    // 闭合横持：占用区在底部；系统给出工具栏区域时以它为准。
+    for (final (height, region) in [
+      (82.0, null),
+      (150.0, null),
+      (82.0, const Rect.fromLTWH(594, 20, 84, 300)),
+    ]) {
       pose(
         tester,
         DuoDisplay(
           viewSize: const Size(678, 466),
           barEdge: DuoBarEdge.right,
+          barRegion: region,
           occlusions: [Rect.fromLTWH(594, 466 - height, 84, height)],
         ),
       );
       await tester.pumpAndSettle();
-      final play = tester.getRect(find.byIcon(Icons.play_arrow));
-      expect(play.left, greaterThanOrEqualTo(594));
-      expect(play.bottom, lessThanOrEqualTo(466 - height));
-      await tester.tap(find.byIcon(Icons.play_arrow));
-      expect(continued, ++taps);
-      expect(tester.takeException(), isNull);
+      await expectInRail(594, region?.top ?? 0, region?.bottom ?? 466 - height);
+      // 平时四个图标都放得下；空闲段再变矮才出现「更多」。
+      expect(
+        find.byIcon(Icons.more_horiz),
+        height == 82 && region == null ? findsNothing : findsOneWidget,
+      );
     }
 
     // 内屏竖持没有侧栏，按钮回到内容区；转回横持必须重新出现在侧栏。
@@ -265,9 +317,10 @@ void main() {
       pose(tester, _innerPortrait);
       await tester.pumpAndSettle();
       expect(find.text('第135话 · 36/143'), findsOneWidget);
+      expect(find.byIcon(Icons.more_horiz), findsNothing);
       pose(tester, _innerWithStatus(120));
       await tester.pumpAndSettle();
-      expectInSide(120);
+      await expectInRail(867, 120, 669 - 34);
     }
   });
 

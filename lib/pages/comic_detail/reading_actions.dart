@@ -95,10 +95,10 @@ class ComicDetailReadingActions extends StatelessWidget {
     final labelStyle = AppTypography.fabLabel(theme.textTheme);
 
     final hasReading = onNext != null || onContinue != null;
-    // 侧栏极矮时先收起「回到顶部」，续读按钮保持可点大小。
+    // 侧栏高度紧张时「回到顶部」改放工具栏，见 ComicDetailPage 的 AppBar。
     final showBackToTop =
         onBackToTop != null &&
-        (!hasReading || DuoSideFloating.roomOf(context) >= 120);
+        (!hasReading || !(inSide && DuoSideFloating.isCompact(context)));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: inSide

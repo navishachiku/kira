@@ -985,7 +985,7 @@ class _LocalComicDetailPageState extends State<LocalComicDetailPage> {
               tooltip: l10n.cancelButton,
             ),
           ],
-        ]),
+        ], hasFloating: _lastBrowseId != null),
       ),
       body: Stack(
         children: [

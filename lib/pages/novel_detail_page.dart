@@ -728,7 +728,7 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
             tooltip: _bookmarkGrouped ? l10n.bookmarkRemove : l10n.bookmarkAdd,
             onPressed: _toggleBookmarkGroup,
           ),
-        ]),
+        ], hasFloating: showReadButton || hasDownloads),
       ),
       // 继续阅读固定在右下角，与漫画详情页的续读入口同款、同位置。
       body: Stack(

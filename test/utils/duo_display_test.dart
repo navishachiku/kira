@@ -11,6 +11,7 @@ void main() {
       'halfOpened': true,
       'barEdge': 'right',
       'fold': {'x': 455.5, 'y': 0.0, 'width': 40.0, 'height': 669.0},
+      'barRegion': {'x': 867, 'y': 120, 'width': 84, 'height': 515},
       'occlusions': [
         {'x': 867.0, 'y': 0.0, 'width': 84.0, 'height': 120.0},
       ],
@@ -19,6 +20,7 @@ void main() {
     expect(display.viewSize, const Size(951, 669));
     expect(display.barEdge, DuoBarEdge.right);
     expect(display.verticalFold, const Rect.fromLTWH(455.5, 0, 40, 669));
+    expect(display.barRegion, const Rect.fromLTWH(867, 120, 84, 515));
     expect(display.occlusions, [const Rect.fromLTWH(867, 0, 84, 120)]);
   });
 

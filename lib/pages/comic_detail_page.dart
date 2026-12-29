@@ -111,6 +111,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
   late final _chapterControlsKey = GlobalKey();
   final _comicInfoKey = GlobalKey();
   final _detailScrollController = ScrollController();
+  final _shareButtonKey = GlobalKey();
   bool _showBackToTop = false;
   bool _savingAutoLocate = false;
   int _locateRequest = 0;
@@ -652,14 +653,23 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
                 : AppLocalizations.of(context)!.bookmarkAdd,
             onPressed: _toggleBookmarkGroup,
           ),
-          Builder(
-            builder: (buttonContext) => IconButton(
-              icon: const Icon(Icons.share),
-              tooltip: AppLocalizations.of(context)!.comicDetailShare,
-              onPressed: () => _shareComic(buttonContext),
-            ),
+          IconButton(
+            key: _shareButtonKey,
+            icon: const Icon(Icons.share),
+            tooltip: AppLocalizations.of(context)!.comicDetailShare,
+            // 收进「更多」菜单时按钮不在树上，改用页面定位分享面板。
+            onPressed: () =>
+                _shareComic(_shareButtonKey.currentContext ?? context),
           ),
-        ]),
+          if (_showBackToTop &&
+              _canShowLastBrowseAction &&
+              DuoSideFloating.isCompact(context))
+            IconButton(
+              icon: const Icon(Icons.arrow_upward_rounded),
+              tooltip: AppLocalizations.of(context)!.backToTop,
+              onPressed: _scrollToComicTop,
+            ),
+        ], hasFloating: _canShowLastBrowseAction || _showBackToTop),
       ),
       body: _loadingComic
           ? const Center(child: ExpressiveLoadingIndicator())

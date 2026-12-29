@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/duo_display.dart';
@@ -170,22 +171,44 @@ class DuoSideFrame extends StatefulWidget {
   /// [side] 占满侧栏时（主界面导航）为底部的浮动按钮留出位置。
   final bool reserveFloating;
 
-  /// 一颗浮动按钮所占高度：带说明文字 / 仅图标。
+  /// 主界面底部为一颗浮动按钮留出的高度：带说明文字 / 仅图标。
   static const _floatingHeight = 96.0;
   static const _compactFloatingHeight = 64.0;
 
-  /// 返回键加三个工具栏图标所占高度，浮动按钮不能压到它们。
-  static const _toolsHeight = 208.0;
+  /// 详情页浮动按钮组（含间距）占用的高度：带说明文字 / 仅图标。
+  static const _floatingGroupHeight = 264.0;
+  static const _compactFloatingGroupHeight = 132.0;
 
-  /// 空闲段不足此高度时（通话、播放等实时活动撑高系统占用区，或闭合横持），
-  /// 浮动按钮改用紧凑样式，仍放在侧栏。
-  static const _roomySpan = 400.0;
+  /// 返回键与一颗工具栏图标的高度。
+  static const _backHeight = AppSpacing.xs + kMinInteractiveDimension;
+  static const _toolHeight = kMinInteractiveDimension;
 
-  /// 连紧凑样式也放不下时才留在内容区。
-  static const _minFloatingSpan = 272.0;
+  /// 空闲段不足此高度时（闭合横持，或通话等实时活动撑高系统占用区），
+  /// 浮动按钮只留图标，次要操作收进「更多」菜单。
+  static const _roomySpan =
+      _backHeight + _floatingGroupHeight + _toolHeight * 3;
+
+  /// 至少放得下返回键、「更多」与仅图标的浮动按钮组。
+  static const _minFloatingSpan =
+      _backHeight + _compactFloatingGroupHeight + _toolHeight;
 
   /// 分屏左侧的 App 系统不预留安全区，按另一侧的宽度自行让出。
   static const _minSideWidth = 84.0;
+
+  /// 侧栏里可放控件的竖直区间：以系统的工具栏版面区域为准，
+  /// 再与系统占用区取交集兜底。
+  static ({double top, double bottom}) _barSpan(
+    Rect column,
+    DuoDisplay display,
+    EdgeInsets padding,
+  ) {
+    final free = freeSpan(column, display.occlusions, padding);
+    final region = display.barRegion;
+    if (region == null || !region.overlaps(column)) return free;
+    final top = math.max(free.top, region.top);
+    final bottom = math.min(free.bottom, region.bottom);
+    return bottom - top >= _minFloatingSpan ? (top: top, bottom: bottom) : free;
+  }
 
   @override
   State<DuoSideFrame> createState() => _DuoSideFrameState();
@@ -249,7 +272,7 @@ class _DuoSideFrameState extends State<DuoSideFrame> {
     );
     final free = edge == null
         ? (top: 0.0, bottom: size.height)
-        : DuoSideFrame.freeSpan(column, display.occlusions, media.viewPadding);
+        : DuoSideFrame._barSpan(column, display, media.viewPadding);
 
     final span = free.bottom - free.top;
     final hostsFloating = edge != null && span >= DuoSideFrame._minFloatingSpan;
@@ -281,9 +304,8 @@ class _DuoSideFrameState extends State<DuoSideFrame> {
               child: _DuoFloatingSlot(
                 link: hostsFloating ? _floatingLink : null,
                 width: sideWidth,
-                room: roomy
-                    ? double.infinity
-                    : math.max(0, span - DuoSideFrame._toolsHeight),
+                compact: !roomy,
+                span: span,
                 // 嵌在主界面里的页面沿用外层侧栏。
                 parent: edge == null
                     ? context
@@ -362,14 +384,33 @@ class DuoPageFrame extends StatefulWidget {
   /// 传给 `AppBar.actions`：侧栏可用时把图标按钮竖排进侧栏，其余情况原样返回。
   ///
   /// 只用于图标按钮；分段选择、文字按钮等宽控件留在横向标题栏。
-  static List<Widget> actions(BuildContext context, List<Widget> children) {
+  ///
+  /// 侧栏放不下时与系统工具栏一致：从最下面的图标开始收进「更多」菜单，
+  /// 返回键不收。[hasFloating] 表示页面另有浮动按钮，要为它留出位置。
+  static List<Widget> actions(
+    BuildContext context,
+    List<Widget> children, {
+    bool hasFloating = false,
+  }) {
     final link = context
         .dependOnInheritedWidgetOfExactType<_DuoSideSlot>()
         ?.link;
     if (link == null || implyLeading(context) || children.isEmpty) {
       return children;
     }
-    return [_DuoSideActions(link: link, children: children)];
+    return [
+      _DuoSideActions(
+        link: link,
+        reserved:
+            DuoSideFrame._backHeight +
+            (!hasFloating
+                ? 0
+                : DuoSideFloating.isCompact(context)
+                ? DuoSideFrame._compactFloatingGroupHeight
+                : DuoSideFrame._floatingGroupHeight),
+        children: children,
+      ),
+    ];
   }
 
   /// 沉浸页面（[showBack] 为 false）自带的工具栏图标，含返回键：有侧栏时
@@ -383,6 +424,8 @@ class DuoPageFrame extends StatefulWidget {
     if (slot == null || !slot.hasSide) return null;
     return _DuoSideActions(
       link: slot.link,
+      reserved: AppSpacing.xs,
+      pinned: 1,
       children: visible ? children : const [],
     );
   }
@@ -446,9 +489,20 @@ class _DuoSideSlot extends InheritedWidget {
 ///
 /// 按钮仍属于页面的 AppBar 子树，主题与状态照常继承；随页面转场一起移动。
 class _DuoSideActions extends StatefulWidget {
-  const _DuoSideActions({required this.link, required this.children});
+  const _DuoSideActions({
+    required this.link,
+    required this.reserved,
+    required this.children,
+    this.pinned = 0,
+  });
 
   final LayerLink link;
+
+  /// 侧栏里返回键与浮动按钮占用的高度。
+  final double reserved;
+
+  /// 最前面不收进菜单的图标数（返回键）。
+  final int pinned;
   final List<Widget> children;
 
   @override
@@ -457,6 +511,32 @@ class _DuoSideActions extends StatefulWidget {
 
 class _DuoSideActionsState extends State<_DuoSideActions> {
   final _portal = OverlayPortalController()..show();
+
+  List<Widget> _fit(BuildContext context) {
+    final span =
+        context.dependOnInheritedWidgetOfExactType<_DuoFloatingSlot>()?.span ??
+        double.infinity;
+    final room = (span - widget.reserved) / DuoSideFrame._toolHeight;
+    final children = widget.children;
+    if (children.length <= room) return children;
+    final visible = [...children];
+    final overflow = <IconButton>[];
+    // 「更多」自己占一格；带自有菜单等非图标按钮的控件留在原位。
+    for (
+      var i = children.length - 1;
+      i >= widget.pinned && visible.length + 1 > room;
+      i--
+    ) {
+      if (children[i] case final IconButton button
+          when button.tooltip != null) {
+        visible.removeAt(i);
+        overflow.insert(0, button);
+      }
+    }
+    // 只收一个时换成「更多」并不省位置。
+    if (overflow.length < 2) return children;
+    return [...visible, _DuoOverflowMenu(items: overflow)];
+  }
 
   @override
   Widget build(BuildContext context) => OverlayPortal(
@@ -468,13 +548,38 @@ class _DuoSideActionsState extends State<_DuoSideActions> {
         showWhenUnlinked: false,
         targetAnchor: Alignment.topCenter,
         followerAnchor: Alignment.topCenter,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: widget.children,
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: _fit(context)),
       ),
     ),
     child: const SizedBox.shrink(),
+  );
+}
+
+/// 侧栏放不下的工具栏操作：图标加名称，点开后与原按钮行为一致。
+class _DuoOverflowMenu extends StatelessWidget {
+  const _DuoOverflowMenu({required this.items});
+
+  final List<IconButton> items;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
+    icon: const Icon(Icons.more_horiz),
+    tooltip: AppLocalizations.of(context)!.moreButton,
+    onSelected: (action) => action(),
+    itemBuilder: (_) => [
+      for (final item in items)
+        PopupMenuItem(
+          value: item.onPressed,
+          enabled: item.onPressed != null,
+          child: Row(
+            children: [
+              item.icon,
+              const SizedBox(width: AppSpacing.md),
+              Flexible(child: Text(item.tooltip!)),
+            ],
+          ),
+        ),
+    ],
   );
 }
 
@@ -482,24 +587,30 @@ class _DuoFloatingSlot extends InheritedWidget {
   _DuoFloatingSlot({
     required LayerLink? link,
     required double width,
-    required double room,
+    required bool compact,
+    required double span,
     required _DuoFloatingSlot? parent,
     required super.child,
   }) : link = parent?.link ?? link,
        width = parent?.width ?? width,
-       room = parent?.room ?? room;
+       compact = parent?.compact ?? compact,
+       span = parent?.span ?? span;
 
   final LayerLink? link;
   final double width;
 
-  /// 按钮组可用高度；空间充足时不限制。
-  final double room;
+  /// 侧栏高度紧张，按钮只留图标。
+  final bool compact;
+
+  /// 侧栏空闲段高度。
+  final double span;
 
   @override
   bool updateShouldNotify(_DuoFloatingSlot oldWidget) =>
       oldWidget.link != link ||
       oldWidget.width != width ||
-      oldWidget.room != room;
+      oldWidget.compact != compact ||
+      oldWidget.span != span;
 }
 
 /// 浮动按钮：iPhone Duo 有侧栏时放到侧栏底部，不遮挡内容；其余情况原样渲染。
@@ -514,10 +625,12 @@ class DuoSideFloating extends StatefulWidget {
   static bool isInSide(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>() != null;
 
-  /// 按钮组在侧栏里的可用高度；不在侧栏或空间充足时为无穷大。
-  static double roomOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>()?.room ??
-      double.infinity;
+  /// 页面的浮动按钮在侧栏里且高度紧张：次要操作应改放工具栏，
+  /// 由工具栏收进「更多」菜单。
+  static bool isCompact(BuildContext context) {
+    final slot = context.dependOnInheritedWidgetOfExactType<_DuoFloatingSlot>();
+    return slot != null && slot.link != null && slot.compact;
+  }
 
   @override
   State<DuoSideFloating> createState() => _DuoSideFloatingState();
@@ -555,21 +668,10 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
             child: SizedBox(
               width: slot.width,
               child: _DuoFloatingHost(
-                room: slot.room,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: slot.room),
-                  // 多颗按钮仍超出可用高度时整体缩小，不压到工具栏图标。
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomCenter,
-                    child: SizedBox(
-                      width: slot.width,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [widget.child],
-                      ),
-                    ),
-                  ),
+                compact: slot.compact,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [widget.child],
                 ),
               ),
             ),
@@ -585,12 +687,13 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
 }
 
 class _DuoFloatingHost extends InheritedWidget {
-  const _DuoFloatingHost({required this.room, required super.child});
+  const _DuoFloatingHost({required this.compact, required super.child});
 
-  final double room;
+  final bool compact;
 
   @override
-  bool updateShouldNotify(_DuoFloatingHost oldWidget) => oldWidget.room != room;
+  bool updateShouldNotify(_DuoFloatingHost oldWidget) =>
+      oldWidget.compact != compact;
 }
 
 /// 带文字的浮动按钮在侧栏里的窄版：图标按钮加最多两行小字，
@@ -623,7 +726,7 @@ class DuoFloatingLabel extends StatelessWidget {
       onPressed: onPressed,
       child: icon,
     );
-    if (host.room.isFinite) return button;
+    if (host.compact) return button;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

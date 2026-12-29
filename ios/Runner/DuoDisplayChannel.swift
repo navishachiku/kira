@@ -66,7 +66,14 @@ private final class DuoGeometryView: UIView {
   /// regions change afterwards without a callback: read now and once settled.
   private static let readDelays: [TimeInterval] = [0, 0.15, 1]
 
+  /// iOS 27.1 has no default bar size; this is the width of the system strip.
+  private static let barExtent: CGFloat = 84
+
   private var hinge: UIHinge?
+  /// Follows the system's bar layout region, so custom bars line up with the
+  /// system's own and stay clear of the status bar and Live Activities.
+  private let barProbe = LayoutProbeView()
+  private var barConstraints: [NSLayoutConstraint] = []
   private var pendingReads: [DispatchWorkItem] = []
   private var lastPayload: NSDictionary?
 
@@ -75,6 +82,10 @@ private final class DuoGeometryView: UIView {
     isUserInteractionEnabled = false
     accessibilityElementsHidden = true
     backgroundColor = .clear
+    barProbe.isUserInteractionEnabled = false
+    barProbe.translatesAutoresizingMaskIntoConstraints = false
+    barProbe.onLayout = { [weak self] in self?.scheduleReads() }
+    addSubview(barProbe)
     addInteraction(
       UIHingeInteraction { [weak self] _, update in
         self?.hinge = update.hinge
@@ -84,8 +95,36 @@ private final class DuoGeometryView: UIView {
       UITraitCollection.systemTraitsAffectingVerticalBarEdge
       + [UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]
     registerForTraitChanges(traits) { (view: Self, _: UITraitCollection) in
+      view.updateBarRegion()
       view.scheduleReads()
     }
+  }
+
+  /// Apple's guidance for custom bars: position them with a bar layout region
+  /// rather than from safe area insets or reserved regions.
+  private func updateBarRegion() {
+    NSLayoutConstraint.deactivate(barConstraints)
+    barConstraints = []
+    let edge: NSDirectionalRectEdge
+    switch traitCollection.verticalBarEdge {
+    case .leading: edge = .leading
+    case .trailing: edge = .trailing
+    default: return
+    }
+    let region: UIView.LayoutRegion
+    if #available(iOS 27.2, *) {
+      region = .bar(onEdge: edge)
+    } else {
+      region = .bar(onEdge: edge, extent: Self.barExtent)
+    }
+    let guide = layoutGuide(for: region)
+    barConstraints = [
+      barProbe.topAnchor.constraint(equalTo: guide.topAnchor),
+      barProbe.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+      barProbe.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+      barProbe.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+    ]
+    NSLayoutConstraint.activate(barConstraints)
   }
 
   @available(*, unavailable)
@@ -109,6 +148,7 @@ private final class DuoGeometryView: UIView {
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    updateBarRegion()
     scheduleReads()
   }
 
@@ -136,7 +176,12 @@ private final class DuoGeometryView: UIView {
       "occlusions": occlusions.map { Self.encode($0.frame) },
     ]
     if let fold = divisions.first { payload["fold"] = Self.encode(fold.frame) }
-    if let edge = barEdge { payload["barEdge"] = edge }
+    if let edge = barEdge {
+      payload["barEdge"] = edge
+      if !barConstraints.isEmpty, !barProbe.frame.isEmpty {
+        payload["barRegion"] = Self.encode(barProbe.frame)
+      }
+    }
 
     guard lastPayload != payload as NSDictionary else { return }
     lastPayload = payload as NSDictionary
@@ -158,5 +203,14 @@ private final class DuoGeometryView: UIView {
       "x": Double(rect.minX), "y": Double(rect.minY),
       "width": Double(rect.width), "height": Double(rect.height),
     ]
+  }
+}
+
+private final class LayoutProbeView: UIView {
+  var onLayout: (() -> Void)?
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
   }
 }
