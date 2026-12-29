@@ -333,6 +333,7 @@ void main() {
       await user.setReaderDoublePage(true);
       await user.setReaderDoublePageCoverAlone(false);
       await user.setReaderAdaptivePage(true);
+      await user.setReaderRealisticPageTurn(true);
       for (final posture in ScreenPosture.values) {
         await user.reader.setAdaptiveDoublePage(
           posture,
@@ -359,6 +360,7 @@ void main() {
       });
 
       await user.setReaderAdaptivePage(false);
+      await user.setReaderRealisticPageTurn(false);
       await user.reader.resetAdaptiveDoublePage(ScreenPosture.values);
       await user.setReaderDoublePage(false);
       await user.setReaderDoublePageCoverAlone(true);
@@ -371,6 +373,7 @@ void main() {
 
       expect(user.readerDoublePage, isTrue);
       expect(user.readerAdaptivePage, isTrue);
+      expect(user.readerRealisticPageTurn, isTrue);
       expect([
         for (final posture in ScreenPosture.values)
           user.reader.adaptiveDoublePage(posture),

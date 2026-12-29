@@ -81,6 +81,7 @@ abstract final class BackupSchema {
     'reader_double_page_cover_alone',
     'reader_double_tap_viewer_enabled',
     'reader_instant_page_turn',
+    'reader_realistic_page_turn',
     'reader_keep_screen_on',
     'reader_long_press_zoom_enabled',
     'reader_novel_auto_locate_last_read_chapter',

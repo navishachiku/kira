@@ -4470,6 +4470,12 @@ abstract class AppLocalizations {
   /// **'音量+上一页，音量-下一页'**
   String get readerVolumeKeyPageTurnDesc;
 
+  /// No description provided for @readerRealisticPageTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'仿真翻页'**
+  String get readerRealisticPageTurn;
+
   /// No description provided for @readerInstantPageTurn.
   ///
   /// In zh, this message translates to:

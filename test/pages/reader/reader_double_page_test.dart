@@ -16,6 +16,7 @@ import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/reading_history.dart';
 import 'package:kira/utils/screen_posture.dart';
 import 'package:kira/widgets/duo_display_scope.dart';
+import 'package:kira/widgets/novel_page_curl.dart';
 import 'package:kira/widgets/pinch_zoomable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -432,6 +433,87 @@ void main() {
       expect(user.reader.adaptiveDoublePage(posture), foldable);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final direction in [0, 1, 2]) {
+    for (final doublePage in [false, if (direction != 2) true]) {
+      testWidgets('仿真翻页跟手、落页与回翻（方向 $direction，双页=$doublePage）', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(900, 700));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final user = await _openDoublePageReader(
+          tester,
+          chapters: {
+            'only': _chapter(
+              'only',
+              pages: 8,
+              contents: List.filled(8, _portraitPath),
+            ),
+          },
+          coverAlone: false,
+          direction: direction,
+          doublePage: doublePage,
+        );
+        await _settleImages(tester);
+        expect(find.byType(PageCurlItem), findsNothing);
+        await user.setReaderRealisticPageTurn(true);
+        await tester.pumpAndSettle();
+        expect(find.byType(PageCurlItem), findsWidgets);
+
+        // 静止时页面内容与未开启时一致，只在翻动时出现纸背与光影。
+        Finder paints() => find.descendant(
+          of: find.byType(PageCurlItem),
+          matching: find.byType(CustomPaint),
+        );
+        final resting = paints().evaluate().length;
+        final forward = switch (direction) {
+          0 => const Offset(-300, 0),
+          1 => const Offset(300, 0),
+          _ => const Offset(0, -300),
+        };
+        final gesture = await tester.startGesture(const Offset(450, 350));
+        for (var step = 0; step < 10; step++) {
+          await gesture.moveBy(forward / 10);
+          await tester.pump();
+        }
+        expect(tester.takeException(), isNull);
+        final page = _controller(tester).page!;
+        expect(page, inExclusiveRange(0.1, 0.9));
+        expect(paints().evaluate().length, greaterThan(resting));
+        // 两页都钉在视口里，不再随 PageView 平移。
+        for (final element in find.byType(PageCurlItem).evaluate()) {
+          final item = element.widget as PageCurlItem;
+          if (item.index > 1) continue;
+          final box = tester.renderObject<RenderBox>(
+            find
+                .descendant(
+                  of: find.byWidget(item),
+                  matching: find.byType(ClipPath),
+                )
+                .first,
+          );
+          expect(
+            box.localToGlobal(Offset.zero).distance,
+            moreOrLessEquals(0, epsilon: 0.01),
+          );
+        }
+        await gesture.moveBy(forward);
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(_controller(tester).page, 1);
+        expect(paints().evaluate().length, resting);
+
+        await tester.dragFrom(const Offset(450, 350), -forward * 2);
+        await tester.pumpAndSettle();
+        expect(_controller(tester).page, 0);
+
+        // 无动画翻页优先，且不改写仿真开关。
+        await user.setReaderInstantPageTurn(true);
+        await tester.pumpAndSettle();
+        expect(find.byType(PageCurlItem), findsNothing);
+        expect(user.readerRealisticPageTurn, isTrue);
+      });
+    }
   }
 
   testWidgets('非首页续读：initialPage 成为跨页首页，不丢那一页', (tester) async {

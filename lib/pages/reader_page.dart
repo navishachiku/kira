@@ -54,6 +54,7 @@ import '../widgets/collapsible_content.dart';
 import '../widgets/collapsible_switch_tile.dart';
 import '../widgets/duo_display_scope.dart';
 import '../widgets/image_reveal_hold.dart';
+import '../widgets/novel_page_curl.dart';
 import '../widgets/pinch_zoomable.dart';
 import '../widgets/reader_settings_fold.dart';
 import '../widgets/reader_status_overlay.dart';
@@ -252,6 +253,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   int _scrollTailIndex = -1;
   // 无动画翻页：拖动过程中的累计位移与是否已翻页标记。
   double _instantTurnDragDelta = 0;
+
+  /// 仿真翻页的纸角起点（沿书口方向的 0..1）。
+  double _pageCurlOrigin = 0.75;
   bool _instantTurnCommitted = false;
   bool _volumeChannelAvailable = true;
   int _scrollModeInitialIndex = 0;

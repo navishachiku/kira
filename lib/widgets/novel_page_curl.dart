@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 /// [animation] 的 0/1 分别表示起始/完成。向前翻时当前页从右侧卷起，
 /// 向后翻时使用反向卷曲进度，让上一页从左侧展开。视口宽高必须有界。
 /// [originY] 是落点相对视口高度的 0..1 坐标，决定卷起上角、下角或侧边。
+/// [edge] 是向前翻时卷起的那一侧：左到右为右侧，右到左为左侧，上到下为底边。
 /// 正文保持原排版；[turningPageBack] 必须使用独立的 widget 实例。
 class NovelPageCurl extends StatelessWidget {
   const NovelPageCurl({
@@ -19,8 +20,10 @@ class NovelPageCurl extends StatelessWidget {
     required this.turningPage,
     required this.turningPageBack,
     required this.underneath,
+    this.edge = AxisDirection.right,
   });
 
+  final AxisDirection edge;
   final Animation<double> animation;
   final bool forward;
   final double originY;
@@ -63,7 +66,7 @@ class NovelPageCurl extends StatelessWidget {
             builder: (context, underneathLayer) {
               final value = animation.value.clamp(0.0, 1.0);
               final curl = forward ? value : 1.0 - value;
-              final geometry = _CurlGeometry(size, curl, originY);
+              final geometry = _CurlGeometry(size, curl, originY, edge: edge);
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -112,13 +115,186 @@ class NovelPageCurl extends StatelessWidget {
   }
 }
 
+/// 给 [PageView] 的一页套上仿真翻页：手势、惯性与换页仍由 PageView 负责，
+/// 本组件只抵消平移并绘制卷页，因此可与缩放、接话等既有行为共存。
+///
+/// 相邻两页中，前一页绘制卷起的纸张，后一页只画纸张以外的区域——
+/// PageView 总把后一页画在上层，不能依赖叠放次序盖住它。
+class PageCurlItem extends StatelessWidget {
+  const PageCurlItem({
+    super.key,
+    required this.controller,
+    required this.index,
+    required this.itemCount,
+    required this.edge,
+    required this.originY,
+    required this.backColor,
+    required this.backBuilder,
+    required this.child,
+    this.spread = false,
+  });
+
+  final PageController controller;
+  final int index;
+  final int itemCount;
+  final AxisDirection edge;
+  final ValueGetter<double> originY;
+  final Color backColor;
+
+  /// 纸背内容，仅在翻动期间构建。单页传本页（会镜像显示）；
+  /// 双页传下一个跨页，翻过去的半页正好落成它的前半边。
+  final WidgetBuilder backBuilder;
+  final bool spread;
+  final Widget child;
+
+  /// 静止、首尾越界与隔页跳转途中的非相邻页都按原样显示。
+  double _turnOffset() {
+    if (!controller.hasClients) return 0;
+    final position = controller.position;
+    if (!position.hasPixels || !position.hasContentDimensions) return 0;
+    final offset = (controller.page ?? index.toDouble()) - index;
+    if (offset.abs() < 0.0005 || offset.abs() >= 1) return 0;
+    if (offset > 0 ? index + 1 >= itemCount : index == 0) return 0;
+    return offset;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        final unit = switch (edge) {
+          AxisDirection.left => Offset(-size.width, 0),
+          AxisDirection.down => Offset(0, size.height),
+          _ => Offset(size.width, 0),
+        };
+        return AnimatedBuilder(
+          animation: controller,
+          child: RepaintBoundary(child: child),
+          builder: (context, page) {
+            final offset = _turnOffset();
+            final turning = offset > 0;
+            final geometry = offset == 0
+                ? null
+                : _CurlGeometry(
+                    size,
+                    turning ? offset : offset + 1,
+                    originY(),
+                    edge: edge,
+                    spread: spread,
+                  );
+            final clip = geometry == null
+                ? null
+                : turning
+                ? geometry.frontPath
+                : Path.combine(
+                    PathOperation.difference,
+                    Path()..addRect(Offset.zero & size),
+                    Path.combine(
+                      PathOperation.union,
+                      geometry.frontPath,
+                      geometry.backPath,
+                    ),
+                  );
+            return Transform.translate(
+              offset: unit * offset,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipPath(
+                    clipper: clip == null ? null : _CurlClipper(clip),
+                    clipBehavior: clip == null ? Clip.none : Clip.antiAlias,
+                    child: page,
+                  ),
+                  if (geometry != null)
+                    IgnorePointer(
+                      child: ClipPath(
+                        clipper: turning ? null : _CurlClipper(clip!),
+                        child: CustomPaint(
+                          painter: _CurlShadowPainter(geometry),
+                        ),
+                      ),
+                    ),
+                  if (geometry != null && turning) ...[
+                    IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: ClipPath(
+                          clipper: _CurlClipper(geometry.backPath),
+                          child: ColoredBox(
+                            color: backColor,
+                            child: Transform(
+                              transform: spread
+                                  ? geometry.reflection * _mirror(size)
+                                  : geometry.reflection,
+                              child: _PageCurlBack(
+                                key: ValueKey(index),
+                                builder: backBuilder,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _CurlSurfacePainter(geometry, null, backColor),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// 双页纸背要正向可读：先沿中缝镜像，再随纸张反射回来。
+  static Matrix4 _mirror(Size size) => Matrix4.identity()
+    ..setEntry(0, 0, -1)
+    ..setEntry(0, 3, size.width);
+}
+
+/// 纸背只构建一次，翻动的每一帧不重建图片子树。
+class _PageCurlBack extends StatefulWidget {
+  const _PageCurlBack({super.key, required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  State<_PageCurlBack> createState() => _PageCurlBackState();
+}
+
+class _PageCurlBackState extends State<_PageCurlBack> {
+  late final Widget _child = RepaintBoundary(child: widget.builder(context));
+
+  @override
+  Widget build(BuildContext context) => _child;
+}
+
 /// 纸角沿连续轨迹移动，折线是原纸角与移动纸角的垂直平分线。
 /// 折线附近按半圆柱投影，远离卷边的纸背仅反射，不整体缩放纸张。
 class _CurlGeometry {
-  _CurlGeometry(Size size, double curl, double originY) {
+  /// 先按「从右侧卷起」求解，再整体映射到 [edge]；[spread] 为 true 时
+  /// 只有靠 [edge] 的半边是活页，绕中缝翻到另一半，另一半保持不动。
+  _CurlGeometry(
+    Size viewport,
+    double curl,
+    double originY, {
+    AxisDirection edge = AxisDirection.right,
+    bool spread = false,
+  }) {
+    final flipped = axisDirectionToAxis(edge) == Axis.vertical
+        ? viewport.flipped
+        : viewport;
+    final spine = spread ? flipped.width / 2 : 0.0;
+    final size = Size(flipped.width - spine, flipped.height);
     final rect = Offset.zero & size;
     if (size.isEmpty || curl == 0 || curl == 1) {
-      frontPath = curl == 0 ? (Path()..addRect(rect)) : Path();
+      frontPath = curl == 0
+          ? (Path()..addRect(Offset.zero & viewport))
+          : Path();
       return;
     }
 
@@ -174,18 +350,58 @@ class _CurlGeometry {
         ..moveTo(ridge.first.dx, ridge.first.dy)
         ..lineTo(ridge.last.dx, ridge.last.dy);
     }
+    gradientStart = normal * crease;
+    gradientEnd = gradientStart + normal * radius;
+    _place(edge, viewport, spine);
+  }
+
+  void _place(AxisDirection edge, Size viewport, double spine) {
+    if (edge == AxisDirection.right && spine == 0) return;
+    final transform = switch (edge) {
+      AxisDirection.right => Matrix4.identity(),
+      AxisDirection.left =>
+        Matrix4.identity()
+          ..setEntry(0, 0, -1)
+          ..setEntry(0, 3, viewport.width),
+      AxisDirection.down =>
+        Matrix4.identity()
+          ..setEntry(0, 0, 0)
+          ..setEntry(0, 1, 1)
+          ..setEntry(1, 0, 1)
+          ..setEntry(1, 1, 0),
+      AxisDirection.up => throw UnsupportedError('Upward pages are not used.'),
+    }..translateByDouble(spine, 0, 0, 1);
+    Path move(Path path) => path.transform(transform.storage);
+    Offset point(Offset value) => MatrixUtils.transformPoint(transform, value);
+    frontPath = move(frontPath);
+    if (spine > 0) {
+      frontPath.addPath(
+        move(Path()..addRect(Rect.fromLTWH(-spine, 0, spine, viewport.height))),
+        Offset.zero,
+      );
+    }
+    backPath = move(backPath);
+    frontRoll = move(frontRoll);
+    backRoll = move(backRoll);
+    ridgePath = move(ridgePath);
+    normal = point(normal) - point(Offset.zero);
+    gradientStart = point(gradientStart);
+    gradientEnd = point(gradientEnd);
+    reflection = transform * reflection * Matrix4.inverted(transform);
   }
 
   Path frontPath = Path();
   Path backPath = Path();
   Path frontRoll = Path();
   Path backRoll = Path();
-  final Path ridgePath = Path();
+  Path ridgePath = Path();
   Matrix4 reflection = Matrix4.identity();
   Offset normal = const Offset(1, 0);
   double crease = 0;
   double radius = 0;
   double strength = 0;
+  Offset gradientStart = Offset.zero;
+  Offset gradientEnd = Offset.zero;
 
   bool get active => radius > 0 && !backPath.getBounds().isEmpty;
 
@@ -310,15 +526,19 @@ class _CurlSurfacePainter extends CustomPainter {
   const _CurlSurfacePainter(this.geometry, this.paperColor, this.backColor);
 
   final _CurlGeometry geometry;
-  final Color paperColor;
+
+  /// 为 null 时以半透明明暗叠在画面上（漫画），否则用纸色盖住卷边文字。
+  final Color? paperColor;
   final Color backColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!geometry.active) return;
+    final paperColor = this.paperColor;
+    if (paperColor == null) return _paintTranslucent(canvas);
     final dark = paperColor.computeLuminance() < 0.25;
-    final start = geometry.normal * geometry.crease;
-    final end = start + geometry.normal * geometry.radius;
+    final start = geometry.gradientStart;
+    final end = geometry.gradientEnd;
     final strength = geometry.strength;
     final frontLight = Color.lerp(
       paperColor,
@@ -368,6 +588,34 @@ class _CurlSurfacePainter extends CustomPainter {
         ..color = Colors.white.withValues(
           alpha: (dark ? 0.08 : 0.3) * strength,
         ),
+    );
+  }
+
+  void _paintTranslucent(Canvas canvas) {
+    final strength = geometry.strength;
+    Paint shade(double light, double dark) =>
+        Paint()
+          ..shader = ui.Gradient.linear(
+            geometry.gradientStart,
+            geometry.gradientEnd,
+            [
+              Colors.white.withValues(alpha: 0),
+              Colors.white.withValues(alpha: light * strength),
+              Colors.black.withValues(alpha: dark * strength),
+            ],
+            [0, 0.5, 1],
+          );
+    canvas.drawPath(geometry.frontRoll, shade(0.2, 0.4));
+    canvas.save();
+    canvas.clipPath(geometry.backPath);
+    canvas.drawPath(geometry.backRoll, shade(0.24, 0.3));
+    canvas.restore();
+    canvas.drawPath(
+      geometry.ridgePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.6
+        ..color = Colors.white.withValues(alpha: 0.3 * strength),
     );
   }
 

@@ -755,6 +755,17 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                       },
                     ),
                   SwitchListTile(
+                    key: const ValueKey('reader-realistic-page-turn'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.readerRealisticPageTurn),
+                    value: _user.readerRealisticPageTurn,
+                    onChanged: (v) {
+                      _user.setReaderRealisticPageTurn(v);
+                      setState(() {});
+                      widget.onChanged();
+                    },
+                  ),
+                  SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.readerInstantPageTurn),
                     value: _user.readerInstantPageTurn,

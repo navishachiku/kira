@@ -1490,6 +1490,7 @@
   "readerPageSection": "翻页",
   "readerVolumeKeyPageTurn": "音量键翻页",
   "readerVolumeKeyPageTurnDesc": "音量+上一页，音量-下一页",
+  "readerRealisticPageTurn": "仿真翻页",
   "readerInstantPageTurn": "无动画翻页",
   "readerAdaptivePage": "自适应",
   "readerAdaptivePageDesc": "根据屏幕状态自动切换单页或双页",

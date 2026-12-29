@@ -2434,6 +2434,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerVolumeKeyPageTurnDesc => '音量+上一页，音量-下一页';
 
   @override
+  String get readerRealisticPageTurn => '仿真翻页';
+
+  @override
   String get readerInstantPageTurn => '无动画翻页';
 
   @override
@@ -7396,6 +7399,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readerVolumeKeyPageTurnDesc => '音量+上一頁，音量-下一頁';
+
+  @override
+  String get readerRealisticPageTurn => '擬真翻頁';
 
   @override
   String get readerInstantPageTurn => '無動畫翻頁';

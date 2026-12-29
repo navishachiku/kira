@@ -60,6 +60,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   static const _keyVolumeKey = 'reader_volume_key';
   static const _keyKeepScreenOn = 'reader_keep_screen_on';
   static const _keyInstantPageTurn = 'reader_instant_page_turn';
+  static const _keyRealisticPageTurn = 'reader_realistic_page_turn';
   static const _keyDoublePage = 'reader_double_page';
   static const _keyAdaptivePage = 'reader_adaptive_page';
 
@@ -179,6 +180,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   bool _volumeKey = true;
   bool _keepScreenOn = true;
   bool _instantPageTurn = false;
+  bool _realisticPageTurn = false;
   bool _doublePage = false;
   bool _adaptivePage = false;
   Map<ScreenPosture, bool> _adaptiveDoublePage = const {};
@@ -258,6 +260,9 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   bool get volumeKey => _volumeKey;
   bool get keepScreenOn => _keepScreenOn;
   bool get instantPageTurn => _instantPageTurn;
+
+  /// 翻页模式使用仿真翻页；[instantPageTurn] 优先，且不改写本开关。
+  bool get realisticPageTurn => _realisticPageTurn;
   bool get doublePage => _doublePage;
 
   /// 按屏幕形状自动选择单页或双页，开启时 [doublePage] 不生效但保留。
@@ -374,6 +379,7 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
     _volumeKey = prefs.getBool(_keyVolumeKey) ?? true;
     _keepScreenOn = prefs.getBool(_keyKeepScreenOn) ?? true;
     _instantPageTurn = prefs.getBool(_keyInstantPageTurn) ?? false;
+    _realisticPageTurn = prefs.getBool(_keyRealisticPageTurn) ?? false;
     _doublePage = prefs.getBool(_keyDoublePage) ?? false;
     _adaptivePage = prefs.getBool(_keyAdaptivePage) ?? false;
     _adaptiveDoublePage = {
@@ -570,6 +576,12 @@ class ReaderSettings extends PrefsStore implements ReaderStatusPrefs {
   Future<void> setInstantPageTurn(bool value) async {
     _instantPageTurn = value;
     await setBool(_keyInstantPageTurn, value);
+  }
+
+  Future<void> setRealisticPageTurn(bool value) async {
+    if (_realisticPageTurn == value) return;
+    _realisticPageTurn = value;
+    await setBool(_keyRealisticPageTurn, value);
   }
 
   Future<void> setDoublePage(bool value) async {

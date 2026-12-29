@@ -390,12 +390,21 @@ extension _ReaderDoublePage on _ReaderPageState {
           totalSpreads: totalSpreads,
           hasEndBlank: hasEndBlank,
         ),
-        itemBuilder: (_, i) => _buildSpreadItem(
-          i,
-          layout: layout,
-          totalSpreads: totalSpreads,
-          hasEndBlank: hasEndBlank,
-        ),
+        itemBuilder: (_, i) {
+          Widget spread(int index) => _buildSpreadItem(
+            index,
+            layout: layout,
+            totalSpreads: totalSpreads,
+            hasEndBlank: hasEndBlank,
+          );
+          return _wrapPageCurl(
+            index: i,
+            itemCount: itemCount,
+            spread: true,
+            backBuilder: (_) => spread(i + 1),
+            child: spread(i),
+          );
+        },
       ),
     );
     return _wrapPageModeGestures(pageView);
