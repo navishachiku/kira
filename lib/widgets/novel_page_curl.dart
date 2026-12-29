@@ -153,7 +153,10 @@ class PageCurlItem extends StatelessWidget {
     final position = controller.position;
     if (!position.hasPixels || !position.hasContentDimensions) return 0;
     final offset = (controller.page ?? index.toDouble()) - index;
-    if (offset.abs() < 0.0005 || offset.abs() >= 1) return 0;
+    // 距静止不足 0.1 像素才算停下，避免收尾跳位。
+    if (offset.abs() * position.viewportDimension < 0.1 || offset.abs() >= 1) {
+      return 0;
+    }
     if (offset > 0 ? index + 1 >= itemCount : index == 0) return 0;
     return offset;
   }
@@ -304,7 +307,12 @@ class _CurlGeometry {
         math.min(size.height * 0.16, size.width * 0.2) *
         (origin - 0.5).abs() *
         2 *
-        strength;
+        strength *
+        // 双页的活页会落在另一半上：落下前先摆正，否则最后一刻纸角才归位，
+        // 露出一块三角形再合上。
+        (spread
+            ? 1 - Curves.easeInOut.transform(((curl - 0.5) / 0.35).clamp(0, 1))
+            : 1);
     final touch =
         corner - Offset(size.width * 2 * curl, fromBottom ? lift : -lift);
     final displacement = corner - touch;

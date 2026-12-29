@@ -349,4 +349,61 @@ void main() {
       }
     }
   });
+
+  testWidgets('双页卷页落到另一半之前已摆正，收尾没有纸角归位', (tester) async {
+    addTearDown(tester.view.reset);
+    const size = Size(867, 669);
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = size;
+    for (final edge in [AxisDirection.right, AxisDirection.left]) {
+      for (final origin in [0.0, 1.0]) {
+        final controller = PageController();
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey((edge, origin)),
+            home: PageView.builder(
+              controller: controller,
+              reverse: edge == AxisDirection.left,
+              itemCount: 2,
+              itemBuilder: (_, index) => PageCurlItem(
+                controller: controller,
+                index: index,
+                itemCount: 2,
+                edge: edge,
+                originY: () => origin,
+                backColor: Colors.black,
+                backBuilder: (_) => const SizedBox.expand(key: Key('back')),
+                spread: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        double skew() => tester
+            .widget<Transform>(
+              find
+                  .ancestor(
+                    of: find.byKey(const Key('back')),
+                    matching: find.byType(Transform),
+                  )
+                  .first,
+            )
+            .transform
+            .entry(1, 0)
+            .abs();
+        controller.jumpTo(size.width * 0.4);
+        await tester.pump();
+        expect(skew(), greaterThan(0.01));
+        for (final page in [0.86, 0.95, 0.99, 0.998]) {
+          controller.jumpTo(size.width * page);
+          await tester.pump();
+          expect(skew(), lessThan(1e-6), reason: '$edge $origin $page');
+          expect(tester.takeException(), isNull);
+        }
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      }
+    }
+  });
 }
