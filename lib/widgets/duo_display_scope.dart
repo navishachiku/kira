@@ -182,7 +182,7 @@ class DuoSideFrame extends StatefulWidget {
   static const _roomySpan = 400.0;
 
   /// 连紧凑样式也放不下时才留在内容区。
-  static const _minFloatingSpan = 320.0;
+  static const _minFloatingSpan = 272.0;
 
   /// 分屏左侧的 App 系统不预留安全区，按另一侧的宽度自行让出。
   static const _minSideWidth = 84.0;
@@ -514,6 +514,11 @@ class DuoSideFloating extends StatefulWidget {
   static bool isInSide(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>() != null;
 
+  /// 按钮组在侧栏里的可用高度；不在侧栏或空间充足时为无穷大。
+  static double roomOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DuoFloatingHost>()?.room ??
+      double.infinity;
+
   @override
   State<DuoSideFloating> createState() => _DuoSideFloatingState();
 }
@@ -550,7 +555,7 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
             child: SizedBox(
               width: slot.width,
               child: _DuoFloatingHost(
-                compact: slot.room.isFinite,
+                room: slot.room,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: slot.room),
                   // 多颗按钮仍超出可用高度时整体缩小，不压到工具栏图标。
@@ -580,13 +585,12 @@ class _DuoSideFloatingState extends State<DuoSideFloating> {
 }
 
 class _DuoFloatingHost extends InheritedWidget {
-  const _DuoFloatingHost({required this.compact, required super.child});
+  const _DuoFloatingHost({required this.room, required super.child});
 
-  final bool compact;
+  final double room;
 
   @override
-  bool updateShouldNotify(_DuoFloatingHost oldWidget) =>
-      oldWidget.compact != compact;
+  bool updateShouldNotify(_DuoFloatingHost oldWidget) => oldWidget.room != room;
 }
 
 /// 带文字的浮动按钮在侧栏里的窄版：图标按钮加最多两行小字，
@@ -619,7 +623,7 @@ class DuoFloatingLabel extends StatelessWidget {
       onPressed: onPressed,
       child: icon,
     );
-    if (host.compact) return button;
+    if (host.room.isFinite) return button;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

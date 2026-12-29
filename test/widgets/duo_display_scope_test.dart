@@ -241,6 +241,25 @@ void main() {
       await tester.tap(find.byIcon(Icons.play_arrow));
       expect(continued, ++taps);
     }
+    // 闭合横持：系统占用区在底部，空闲段在上方；实时活动撑高后仍在侧栏。
+    for (final height in [82.0, 150.0]) {
+      pose(
+        tester,
+        DuoDisplay(
+          viewSize: const Size(678, 466),
+          barEdge: DuoBarEdge.right,
+          occlusions: [Rect.fromLTWH(594, 466 - height, 84, height)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final play = tester.getRect(find.byIcon(Icons.play_arrow));
+      expect(play.left, greaterThanOrEqualTo(594));
+      expect(play.bottom, lessThanOrEqualTo(466 - height));
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      expect(continued, ++taps);
+      expect(tester.takeException(), isNull);
+    }
+
     // 内屏竖持没有侧栏，按钮回到内容区；转回横持必须重新出现在侧栏。
     for (var turn = 0; turn < 2; turn++) {
       pose(tester, _innerPortrait);

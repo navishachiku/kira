@@ -183,35 +183,26 @@ class PageCurlItem extends StatelessWidget {
                     edge: edge,
                     spread: spread,
                   );
-            final clip = geometry == null
+            // 前一页裁成纸张正面；后一页依次让出正面与纸背。
+            final outer = turning
+                ? geometry?.frontPath
+                : geometry?.outside(geometry.frontPath, size);
+            final inner = turning
                 ? null
-                : turning
-                ? geometry.frontPath
-                : Path.combine(
-                    PathOperation.difference,
-                    Path()..addRect(Offset.zero & size),
-                    Path.combine(
-                      PathOperation.union,
-                      geometry.frontPath,
-                      geometry.backPath,
-                    ),
-                  );
+                : geometry?.outside(geometry.backPath, size);
             return Transform.translate(
               offset: unit * offset,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ClipPath(
-                    clipper: clip == null ? null : _CurlClipper(clip),
-                    clipBehavior: clip == null ? Clip.none : Clip.antiAlias,
-                    child: page,
-                  ),
+                  _clip(outer, _clip(inner, page!)),
                   if (geometry != null)
                     IgnorePointer(
-                      child: ClipPath(
-                        clipper: turning ? null : _CurlClipper(clip!),
-                        child: CustomPaint(
-                          painter: _CurlShadowPainter(geometry),
+                      child: _clip(
+                        turning ? null : outer,
+                        _clip(
+                          inner,
+                          CustomPaint(painter: _CurlShadowPainter(geometry)),
                         ),
                       ),
                     ),
@@ -249,6 +240,13 @@ class PageCurlItem extends StatelessWidget {
       },
     );
   }
+
+  /// 不裁剪时也保留 [ClipPath]，翻动前后不重建页面子树。
+  static Widget _clip(Path? path, Widget child) => ClipPath(
+    clipper: path == null ? null : _CurlClipper(path),
+    clipBehavior: path == null ? Clip.none : Clip.antiAlias,
+    child: child,
+  );
 
   /// 双页纸背要正向可读：先沿中缝镜像，再随纸张反射回来。
   static Matrix4 _mirror(Size size) => Matrix4.identity()
@@ -402,6 +400,13 @@ class _CurlGeometry {
   double strength = 0;
   Offset gradientStart = Offset.zero;
   Offset gradientEnd = Offset.zero;
+
+  /// [path] 以外的区域。用奇偶填充而不是 `Path.combine`：翻页首尾纸张只剩
+  /// 极窄一条时，路径布尔运算会抛错或得到空区域，画面会闪一帧。
+  Path outside(Path path, Size size) => Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect((Offset.zero & size).expandToInclude(path.getBounds()).inflate(1))
+    ..addPath(path, Offset.zero);
 
   bool get active => radius > 0 && !backPath.getBounds().isEmpty;
 

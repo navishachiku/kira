@@ -95,13 +95,17 @@ class ComicDetailReadingActions extends StatelessWidget {
     final labelStyle = AppTypography.fabLabel(theme.textTheme);
 
     final hasReading = onNext != null || onContinue != null;
+    // 侧栏极矮时先收起「回到顶部」，续读按钮保持可点大小。
+    final showBackToTop =
+        onBackToTop != null &&
+        (!hasReading || DuoSideFloating.roomOf(context) >= 120);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: inSide
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.end,
       children: [
-        if (onBackToTop != null)
+        if (showBackToTop)
           Tooltip(
             message: l10n.backToTop,
             child: SizedBox.square(
@@ -125,8 +129,7 @@ class ComicDetailReadingActions extends StatelessWidget {
               ),
             ),
           ),
-        if (onBackToTop != null && hasReading)
-          const SizedBox(height: AppSpacing.sm),
+        if (showBackToTop && hasReading) const SizedBox(height: AppSpacing.sm),
         if (hasReading)
           Flex(
             direction: inSide ? Axis.vertical : Axis.horizontal,
