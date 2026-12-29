@@ -196,6 +196,30 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
                   _change(_settings.copyWith(mode: selection.first)),
             ),
             const SizedBox(height: AppSpacing.sm),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              key: const ValueKey('novel-text-orientation'),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.format_align_left),
+                  label: Text(l10n.novelReaderHorizontalText),
+                ),
+                ButtonSegment(
+                  value: true,
+                  // 段落图标顺时针转 90°：竖线由右向左排列。
+                  icon: const RotatedBox(
+                    quarterTurns: 1,
+                    child: Icon(Icons.format_align_left),
+                  ),
+                  label: Text(l10n.novelReaderVerticalText),
+                ),
+              ],
+              selected: {_settings.verticalText},
+              onSelectionChanged: (selection) =>
+                  _change(_settings.copyWith(verticalText: selection.first)),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             traditional,
             const SizedBox(height: AppSpacing.sm),
             SettingsSection(

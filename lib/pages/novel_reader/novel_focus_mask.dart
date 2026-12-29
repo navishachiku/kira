@@ -16,7 +16,11 @@ class NovelFocusMask extends StatefulWidget {
     required this.topRatio,
     required this.bottomRatio,
     required this.opacity,
+    this.vertical = false,
   });
+
+  /// 直排按列阅读，遮罩改为左右两侧：上边界对应右侧，下边界对应左侧。
+  final bool vertical;
 
   final bool enabled;
 
@@ -87,34 +91,37 @@ class _NovelFocusMaskState extends State<NovelFocusMask>
         return Positioned.fill(
           key: const ValueKey('novel-focus-mask'),
           child: IgnorePointer(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final height = constraints.maxHeight;
-                return Stack(
-                  children: [
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: height * widget.topRatio * progress,
-                      child: ColoredBox(
-                        key: const ValueKey('novel-focus-mask-top'),
-                        color: color,
+            child: RotatedBox(
+              quarterTurns: widget.vertical ? 1 : 0,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final height = constraints.maxHeight;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: height * widget.topRatio * progress,
+                        child: ColoredBox(
+                          key: const ValueKey('novel-focus-mask-top'),
+                          color: color,
+                        ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      height: height * (1 - widget.bottomRatio) * progress,
-                      child: ColoredBox(
-                        key: const ValueKey('novel-focus-mask-bottom'),
-                        color: color,
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: height * (1 - widget.bottomRatio) * progress,
+                        child: ColoredBox(
+                          key: const ValueKey('novel-focus-mask-bottom'),
+                          color: color,
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );

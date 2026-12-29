@@ -472,7 +472,7 @@ class _NovelTtsReadyIndicatorState extends State<NovelTtsReadyIndicator>
   );
 }
 
-/// 在首行左侧的阅读边距里画一个小点，预取状态变化只触发重绘。
+/// 在首行左侧（直排为首列上方）的阅读边距里画一个小点，预取状态变化只触发重绘。
 class NovelTtsReadyPainter extends CustomPainter {
   NovelTtsReadyPainter({
     required this.ready,
@@ -486,6 +486,7 @@ class NovelTtsReadyPainter extends CustomPainter {
     required TextScaler textScaler,
   }) : paragraphKey = paragraph.ttsKey,
        lineHeight = textScaler.scale(settings.fontSize) * settings.lineHeight,
+       vertical = settings.verticalText,
        super(
          repaint: Listenable.merge([ready, ?loading, ?failed, ?loadingPulse]),
        );
@@ -498,6 +499,7 @@ class NovelTtsReadyPainter extends CustomPainter {
   final Color color;
   final Color? failedColor;
   final double lineHeight;
+  final bool vertical;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -519,7 +521,12 @@ class NovelTtsReadyPainter extends CustomPainter {
       dotColor = (failedColor ?? color).withValues(alpha: 0.65);
     }
     canvas.drawCircle(
-      Offset(-AppSpacing.sm, math.min(lineHeight, size.height) / 2),
+      vertical
+          ? Offset(
+              size.width - math.min(lineHeight, size.width) / 2,
+              -AppSpacing.sm,
+            )
+          : Offset(-AppSpacing.sm, math.min(lineHeight, size.height) / 2),
       2,
       Paint()..color = dotColor,
     );
@@ -534,7 +541,8 @@ class NovelTtsReadyPainter extends CustomPainter {
       oldDelegate.paragraphKey != paragraphKey ||
       oldDelegate.color != color ||
       oldDelegate.failedColor != failedColor ||
-      oldDelegate.lineHeight != lineHeight;
+      oldDelegate.lineHeight != lineHeight ||
+      oldDelegate.vertical != vertical;
 }
 
 /// 正文朗读段落高亮画笔：与书签闪光高亮一致，向外扩绘在留白内，不参与布局、零位移。

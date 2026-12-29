@@ -4595,10 +4595,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelReaderSettings => '阅读设置';
 
   @override
+  String get novelReaderHorizontalText => '横排';
+
+  @override
+  String get novelReaderVerticalText => '竖排';
+
+  @override
   String get novelReaderPageDirection => '翻页方向';
 
   @override
-  String get novelReaderPageDirectionAuto => '自动';
+  String get novelReaderPageDirectionAuto => '跟随排版';
 
   @override
   String get novelReaderRealisticPageTurn => '仿真翻页';
@@ -9569,10 +9575,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get novelReaderSettings => '閱讀設定';
 
   @override
+  String get novelReaderHorizontalText => '橫排';
+
+  @override
+  String get novelReaderVerticalText => '直排';
+
+  @override
   String get novelReaderPageDirection => '翻頁方向';
 
   @override
-  String get novelReaderPageDirectionAuto => '自動';
+  String get novelReaderPageDirectionAuto => '跟隨排版';
 
   @override
   String get novelReaderRealisticPageTurn => '擬真翻頁';

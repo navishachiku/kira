@@ -1725,6 +1725,20 @@ void main() {
     });
   }
 
+  testWidgets('滚动与翻页模式都能切换横排与竖排', (tester) async {
+    var latest = const NovelReaderSettings();
+    await _mount(tester, onChanged: (value) => latest = value);
+    await tester.tap(find.text('竖排'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isTrue);
+    await tester.tap(find.text('翻页'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isTrue);
+    await tester.tap(find.text('横排'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isFalse);
+  });
+
   testWidgets('翻页方向仅在翻页模式显示并可切换', (tester) async {
     var latest = const NovelReaderSettings(mode: NovelReaderMode.paged);
     await _mount(
@@ -1736,7 +1750,7 @@ void main() {
     final row = find.byKey(const ValueKey('novel-page-direction'));
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: row, matching: find.text('自动')));
+    await tester.tap(find.descendant(of: row, matching: find.text('跟随排版')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('右到左').last);
     await tester.pumpAndSettle();

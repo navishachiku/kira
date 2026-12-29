@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -17,9 +18,11 @@ import 'novel_reader_chapter_divider.dart';
 import 'novel_reader_dialogue.dart';
 import 'novel_reader_document.dart';
 import 'novel_reader_font.dart';
-import 'novel_reader_paginator.dart' show novelPageMetricsFor;
+import 'novel_reader_paginator.dart'
+    show novelContentInsets, novelPageMetricsFor, novelParagraphGap;
 import 'novel_reader_rich_text.dart';
 import 'novel_tts_bar.dart';
+import 'novel_vertical_text.dart';
 import 'novel_visible_text_range.dart';
 
 /// Owns layout restoration, so neither initial layout nor a font/viewport change
@@ -136,6 +139,11 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
   NovelDialoguePresentation? _dialogue;
   TextStyle? _layoutBodyStyle;
   TextStyle? _layoutTitleStyle;
+
+  bool get _vertical => widget.settings.verticalText;
+
+  /// 滚动轴上的视口长度：直排横向滚动，锚点比例以屏宽为准。
+  double get _viewportExtent => (_vertical ? _size?.width : _size?.height) ?? 0;
 
   TextStyle _bodyStyle(BuildContext context) => novelContentTextStyle(
     Theme.of(context).textTheme.bodyLarge!.copyWith(
@@ -319,9 +327,9 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
       return leading;
     }
     final seam = _headSeamKey.currentContext?.findRenderObject();
-    final height = _size?.height ?? 0;
-    if (seam is! RenderBox || !seam.hasSize || height <= 0) return leading;
-    return leading + seam.size.height / height;
+    final extent = _viewportExtent;
+    if (seam is! RenderBox || !seam.hasSize || extent <= 0) return leading;
+    return leading + (_vertical ? seam.size.width : seam.size.height) / extent;
   }
 
   bool _isEmptyParagraph(int index) =>
@@ -401,6 +409,16 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
       _scheduleRestore(widget.target);
     } else if (oldWidget.jumpRevision != widget.jumpRevision) {
       _scheduleRestore(widget.target);
+    } else if (oldWidget.settings.verticalText != _vertical) {
+      // 段内像素位置在两种排版间不可换算，回到当前段落开头。
+      final anchor = _restoring ? _desired : _lastLocation?.anchor ?? _desired;
+      _scheduleRestore(
+        NovelReaderAnchor(
+          entryIndex: anchor.entryIndex,
+          paragraphIndex: anchor.paragraphIndex,
+          volumeId: anchor.volumeId,
+        ),
+      );
     } else if (oldWidget.settings.fontSize != widget.settings.fontSize ||
         oldWidget.settings.lineHeight != widget.settings.lineHeight ||
         oldWidget.settings.paragraphSpacing !=
@@ -443,7 +461,7 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
         final target = _positions.itemPositions.value
             .where((item) => item.index == index)
             .firstOrNull;
-        final height = _size?.height ?? 0;
+        final height = _viewportExtent;
         if (target == null || height <= 0) return;
         // Corrupt/stale offsets (or shorter text after reflow) must not jump
         // into a different paragraph. Keep at least one pixel of this one.
@@ -541,10 +559,13 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
     final body = _lastParagraphBodyKey.currentContext?.findRenderObject();
     final viewport = context.findRenderObject();
     if (body is! RenderBox || viewport is! RenderBox || !body.hasSize) return;
-    final bottom = body
-        .localToGlobal(Offset(0, body.size.height), ancestor: viewport)
-        .dy;
-    if (bottom < viewport.size.height * 0.9) {
+    final end = body.localToGlobal(
+      Offset(0, _vertical ? 0 : body.size.height),
+      ancestor: viewport,
+    );
+    if (_vertical
+        ? viewport.size.width - end.dx < viewport.size.width * 0.9
+        : end.dy < viewport.size.height * 0.9) {
       _seamNotified = true;
       widget.onReachSeam?.call();
     }
@@ -730,6 +751,7 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
           // 按下的瞬间列表若还在惯性滚动，这次触摸只是刹车（见
           // FlingBrakeTapGuard）。判定放在 pointer-down 而不是 onTap 里。
           onPointerDown: (_) => _flingBrakeGuard.onPointerDown(DateTime.now()),
+          onPointerSignal: _vertical ? _onVerticalPointerSignal : null,
           child: AbsorbPointer(
             absorbing: _restoring,
             child: NotificationListener<ScrollNotification>(
@@ -742,8 +764,15 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
                   widget.onTap();
                 },
                 child: ScrollablePositionedList.builder(
-                  key: const ValueKey('novel-reader-paragraphs'),
+                  // 滚动轴变化时重建列表，旧偏移量不能沿用。
+                  key: ValueKey(
+                    _vertical
+                        ? 'novel-reader-columns'
+                        : 'novel-reader-paragraphs',
+                  ),
                   itemCount: widget.document.itemCount,
+                  scrollDirection: _vertical ? Axis.horizontal : Axis.vertical,
+                  reverse: _vertical,
                   itemScrollController: _scroll,
                   scrollOffsetController: _offset,
                   itemPositionsListener: _positions,
@@ -759,6 +788,15 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
                       widget.contentPadding,
                       maxContentWidth: widget.settings.contentWidth,
                     );
+                    if (_vertical) {
+                      return novelContentInsets(
+                            widget.contentPadding,
+                            vertical: true,
+                          ) +
+                          const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xxl,
+                          );
+                    }
                     return EdgeInsets.fromLTRB(
                       widget.contentPadding.left + metrics.horizontalPadding,
                       widget.contentPadding.top,
@@ -799,7 +837,22 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
         ? l10n.novelReaderEmptyChapter
         : (paragraph.text.isEmpty ? ' ' : paragraph.text);
     final styled = novelParagraphDialogue(paragraph, _dialogue);
-    Widget body = paragraph.hasImage
+    final dialogue = _dialogue;
+    Widget body = _vertical && paragraph.hasImage
+        ? SizedBox(
+            width: novelInlineImageWidth(
+              paragraph,
+              _columnExtent,
+              (_size?.width ?? 0) -
+                  widget.contentPadding.horizontal -
+                  AppSpacing.xxl * 2,
+            ),
+            child: NovelInlineImage(
+              paragraph: paragraph,
+              height: _columnExtent,
+            ),
+          )
+        : paragraph.hasImage
         ? LayoutBuilder(
             builder: (context, constraints) => NovelInlineImage(
               paragraph: paragraph,
@@ -817,6 +870,7 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
             style: style,
             dialogue: styled,
             presentation: _dialogue,
+            vertical: _vertical,
             onLink: widget.onLink == null
                 ? null
                 : (target) {
@@ -824,6 +878,14 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
                       widget.onLink!(target);
                     }
                   },
+          )
+        : _vertical
+        ? NovelVerticalText(
+            span: styled == null || dialogue == null
+                ? TextSpan(text: styled?.text ?? bodyText, style: style)
+                : styled.span(baseStyle: style, dialogue: dialogue),
+            dialogue: styled,
+            presentation: dialogue,
           )
         : styled == null || styled.ranges.isEmpty
         ? Text(styled?.text ?? bodyText, style: style)
@@ -892,33 +954,40 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
         'novel-paragraph-${entry.entryIndex}-${paragraph.paragraphIndex}',
       ),
       // 长末段也留出足够的卷末滚动空间，让正文下沿能越过底部 10% 阈值。
-      padding: EdgeInsets.only(
-        bottom:
-            widget.settings.paragraphSpacing +
+      padding: novelParagraphGap(
+        widget.settings.paragraphSpacing +
             (index == widget.document.itemCount - 1 &&
                     widget.onReachSeam != null
-                ? (_size?.height ?? 0) * 0.1 + AppSpacing.xs
+                ? _viewportExtent * 0.1 + AppSpacing.xs
                 : 0),
+        vertical: _vertical,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (index == 0 && widget.headSeam != null)
-            KeyedSubtree(key: _headSeamKey, child: widget.headSeam!),
-          if (index > 0 && widget.chapterStart?.call(paragraph) == true)
-            NovelReaderChapterDivider(
-              key: const ValueKey('novel-chapter-gap'),
-              color: widget.palette.foreground,
-            ),
-          if (paragraph.hasTitle)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-              child: Text(entry.name, style: _titleStyle(context)),
-            ),
-          // An empty source line is a real paragraph, not something to trim.
-          body,
-        ],
-      ),
+      child: _stack([
+        if (index == 0 && widget.headSeam != null)
+          KeyedSubtree(key: _headSeamKey, child: _seamBox(widget.headSeam!)),
+        if (index > 0 && widget.chapterStart?.call(paragraph) == true)
+          NovelReaderChapterDivider(
+            key: const ValueKey('novel-chapter-gap'),
+            color: widget.palette.foreground,
+            vertical: _vertical,
+          ),
+        if (paragraph.hasTitle)
+          Padding(
+            padding: _vertical
+                ? const EdgeInsets.symmetric(horizontal: AppSpacing.xxl)
+                : const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+            child: _vertical
+                ? NovelVerticalText(
+                    span: TextSpan(
+                      text: entry.name,
+                      style: _titleStyle(context),
+                    ),
+                  )
+                : Text(entry.name, style: _titleStyle(context)),
+          ),
+        // An empty source line is a real paragraph, not something to trim.
+        body,
+      ]),
     );
     // Leave room to put even a short final paragraph at the top. Without it,
     // the list clamps a jump near EOF backwards into the preceding chapter or
@@ -926,14 +995,61 @@ class NovelReaderViewportState extends State<NovelReaderViewport> {
     // 卷末接缝提示紧贴最后一段之后，不额外占 item 下标。
     return index == widget.document.itemCount - 1
         ? ConstrainedBox(
-            constraints: BoxConstraints(minHeight: _size?.height ?? 0),
+            constraints: _vertical
+                ? BoxConstraints(minWidth: _viewportExtent)
+                : BoxConstraints(minHeight: _viewportExtent),
             child: widget.seam == null
-                ? child
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [child, widget.seam!],
-                  ),
+                ? _vertical
+                      // 短末段贴右侧起排，不能被最小宽度撑到左边。
+                      ? _stack([child])
+                      : child
+                : _stack([child, _seamBox(widget.seam!)]),
           )
         : child;
+  }
+
+  /// 直排的列高：整屏高度扣除安全区与上下边距。
+  double get _columnExtent => math.max(
+    0,
+    (_size?.height ?? 0) -
+        novelContentInsets(widget.contentPadding, vertical: true).vertical,
+  );
+
+  /// 沿阅读方向依次排列：横排自上而下，直排自右向左。
+  Widget _stack(List<Widget> children) => _vertical
+      ? Row(
+          textDirection: TextDirection.rtl,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        );
+
+  /// 接缝提示本身仍是横排，直排时给它一块固定宽度居中。
+  Widget _seamBox(Widget seam) => _vertical
+      ? SizedBox(
+          width: math.min(240, _viewportExtent * 0.7),
+          child: Center(child: seam),
+        )
+      : seam;
+
+  /// 桌面滚轮只有纵向分量，直排时换算成横向滚动。
+  void _onVerticalPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        _restoring ||
+        event.scrollDelta.dy.abs() <= event.scrollDelta.dx.abs()) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      final delta = (event as PointerScrollEvent).scrollDelta.dy;
+      unawaited(
+        _offset.animateScroll(
+          offset: delta,
+          duration: const Duration(milliseconds: 1),
+        ),
+      );
+    });
   }
 }

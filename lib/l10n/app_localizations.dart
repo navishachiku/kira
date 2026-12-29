@@ -8333,6 +8333,18 @@ abstract class AppLocalizations {
   /// **'阅读设置'**
   String get novelReaderSettings;
 
+  /// No description provided for @novelReaderHorizontalText.
+  ///
+  /// In zh, this message translates to:
+  /// **'横排'**
+  String get novelReaderHorizontalText;
+
+  /// No description provided for @novelReaderVerticalText.
+  ///
+  /// In zh, this message translates to:
+  /// **'竖排'**
+  String get novelReaderVerticalText;
+
   /// No description provided for @novelReaderPageDirection.
   ///
   /// In zh, this message translates to:
@@ -8342,7 +8354,7 @@ abstract class AppLocalizations {
   /// No description provided for @novelReaderPageDirectionAuto.
   ///
   /// In zh, this message translates to:
-  /// **'自动'**
+  /// **'跟随排版'**
   String get novelReaderPageDirectionAuto;
 
   /// No description provided for @novelReaderRealisticPageTurn.

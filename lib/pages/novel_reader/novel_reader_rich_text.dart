@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/novel_reader_rich.dart';
 import 'novel_reader_dialogue.dart';
 import 'novel_reader_document.dart';
+import 'novel_vertical_text.dart';
 
 TextStyle novelRichStyle(NovelReaderParagraph paragraph, TextStyle base) =>
     paragraph.rich?.heading == true
@@ -24,6 +25,19 @@ double novelInlineImageHeight(
   return math.min(
     math.max(0, maxHeight),
     width / (ratio.isFinite && ratio > 0 ? ratio : 1),
+  );
+}
+
+/// 直排时插图占满列高，按比例占用列方向宽度，不超过 [maxWidth]。
+double novelInlineImageWidth(
+  NovelReaderParagraph paragraph,
+  double height,
+  double maxWidth,
+) {
+  final ratio = paragraph.rich?.imageAspectRatio ?? 1;
+  return math.min(
+    math.max(0, maxWidth),
+    height * (ratio.isFinite && ratio > 0 ? ratio : 1),
   );
 }
 
@@ -162,7 +176,10 @@ class NovelRichText extends StatefulWidget {
     this.end,
     this.textScaler,
     this.onLink,
+    this.vertical = false,
   });
+
+  final bool vertical;
 
   final NovelReaderParagraph paragraph;
   final String text;
@@ -188,8 +205,9 @@ class _NovelRichTextState extends State<NovelRichText> {
       widget.paragraph,
       style: widget.style,
       text: widget.text,
-      start: widget.start,
-      end: widget.end,
+      // 直排按段落全文分列，再截取片段。
+      start: widget.vertical ? 0 : widget.start,
+      end: widget.vertical ? null : widget.end,
       dialogue: widget.dialogue,
       presentation: widget.presentation,
       recognizer: widget.onLink == null
@@ -206,6 +224,16 @@ class _NovelRichTextState extends State<NovelRichText> {
       value.dispose();
       return true;
     });
+    if (widget.vertical) {
+      return NovelVerticalText(
+        span: span,
+        textScaler: widget.textScaler,
+        start: widget.start,
+        end: widget.end,
+        dialogue: widget.dialogue,
+        presentation: widget.presentation,
+      );
+    }
     return withNovelDialogueBackground(
       Text.rich(
         span,

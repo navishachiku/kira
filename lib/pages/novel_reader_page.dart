@@ -1753,6 +1753,8 @@ class _NovelReaderPageState extends ConsumerState<NovelReaderPage>
                         topRatio: _settings.focusTopRatio,
                         bottomRatio: _settings.focusBottomRatio,
                         opacity: _settings.focusOpacity,
+                        vertical:
+                            !_usesOriginalLayout && _settings.verticalText,
                       ),
                       if (_statusSettings.statusOverlay &&
                           _settings.focusKeepStatusVisible)

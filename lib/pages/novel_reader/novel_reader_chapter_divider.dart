@@ -6,7 +6,11 @@ class NovelReaderChapterDivider extends StatelessWidget {
     super.key,
     required this.color,
     this.height = gapHeight,
+    this.vertical = false,
   });
+
+  /// 直排时花饰竖放，[height] 为占用的宽度。
+  final bool vertical;
 
   /// 滚动视图的默认留白，与分页测量共用。
   static const double gapHeight = 32;
@@ -16,13 +20,17 @@ class NovelReaderChapterDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: height,
+    width: vertical ? height : null,
+    height: vertical ? null : height,
     child: Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: CustomPaint(
-          size: const Size(88, 10),
-          painter: _ChapterOrnament(color),
+      child: RotatedBox(
+        quarterTurns: vertical ? 1 : 0,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: CustomPaint(
+            size: const Size(88, 10),
+            painter: _ChapterOrnament(color),
+          ),
         ),
       ),
     ),

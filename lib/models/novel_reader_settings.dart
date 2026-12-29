@@ -155,6 +155,7 @@ class NovelReaderSettings {
     this.keepScreenOn = true,
     this.mode = NovelReaderMode.scroll,
     this.pageDirection = NovelPageDirection.auto,
+    this.verticalText = false,
     this.realisticPageTurn = true,
     this.instantPageTurn = false,
     this.volumeKey = true,
@@ -236,6 +237,7 @@ class NovelReaderSettings {
       keepScreenOn = base.keepScreenOn,
       mode = base.mode,
       pageDirection = base.pageDirection,
+      verticalText = base.verticalText,
       realisticPageTurn = base.realisticPageTurn,
       instantPageTurn = base.instantPageTurn,
       volumeKey = base.volumeKey,
@@ -314,10 +316,15 @@ class NovelReaderSettings {
   final NovelReaderMode mode;
   final NovelPageDirection pageDirection;
 
-  /// 向前翻时书页的活动边：左到右为右侧，右到左为左侧，上到下为底边。
+  /// 直排：字由上向下、列由右向左；滚动模式随之改为横向滚动。
+  final bool verticalText;
+
+  /// 向前翻时书页的活动边；自动时直排右到左、横排左到右。
+  /// 左到右为右侧，右到左为左侧，上到下为底边。
   AxisDirection get pageEdge => switch (pageDirection) {
     NovelPageDirection.rightToLeft => AxisDirection.left,
     NovelPageDirection.topToBottom => AxisDirection.down,
+    NovelPageDirection.auto when verticalText => AxisDirection.left,
     _ => AxisDirection.right,
   };
 
@@ -467,6 +474,7 @@ class NovelReaderSettings {
             'pageDirection',
           )] ??
           NovelPageDirection.auto,
+      verticalText: jsonBool(json, 'verticalText'),
       realisticPageTurn: jsonBool(json, 'realisticPageTurn', fallback: true),
       instantPageTurn: jsonBool(json, 'instantPageTurn'),
       volumeKey: jsonBool(json, 'volumeKey', fallback: true),
@@ -524,6 +532,7 @@ class NovelReaderSettings {
     'keepScreenOn': keepScreenOn,
     'mode': mode.name,
     'pageDirection': pageDirection.name,
+    'verticalText': verticalText,
     'realisticPageTurn': realisticPageTurn,
     'instantPageTurn': instantPageTurn,
     'volumeKey': volumeKey,
@@ -553,6 +562,7 @@ class NovelReaderSettings {
     bool? keepScreenOn,
     NovelReaderMode? mode,
     NovelPageDirection? pageDirection,
+    bool? verticalText,
     bool? realisticPageTurn,
     bool? instantPageTurn,
     bool? volumeKey,
@@ -595,6 +605,7 @@ class NovelReaderSettings {
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       mode: mode ?? this.mode,
       pageDirection: pageDirection ?? this.pageDirection,
+      verticalText: verticalText ?? this.verticalText,
       realisticPageTurn: realisticPageTurn ?? this.realisticPageTurn,
       instantPageTurn: instantPageTurn ?? this.instantPageTurn,
       volumeKey: volumeKey ?? this.volumeKey,
@@ -729,6 +740,7 @@ class NovelReaderSettings {
       keepScreenOn == other.keepScreenOn &&
       mode == other.mode &&
       pageDirection == other.pageDirection &&
+      verticalText == other.verticalText &&
       realisticPageTurn == other.realisticPageTurn &&
       instantPageTurn == other.instantPageTurn &&
       volumeKey == other.volumeKey &&
@@ -774,6 +786,7 @@ class NovelReaderSettings {
       epubOriginalLayout,
       convertToTraditional,
       pageDirection,
+      verticalText,
     ),
   );
 }

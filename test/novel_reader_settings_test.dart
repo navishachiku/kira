@@ -1070,6 +1070,19 @@ void main() {
     },
   );
 
+  test('直排随设置保存，自动翻页方向跟随排版', () {
+    const vertical = NovelReaderSettings(verticalText: true);
+    expect(vertical.pageEdge, AxisDirection.left);
+    expect(NovelReaderSettings.fromJson(vertical.toJson()), vertical);
+    expect(vertical, isNot(const NovelReaderSettings()));
+    expect(vertical.copyWith(fontSize: 30).verticalText, isTrue);
+    expect(NovelReaderSettings.fromJson(const {}).verticalText, isFalse);
+    expect(
+      vertical.copyWith(pageDirection: NovelPageDirection.leftToRight).pageEdge,
+      AxisDirection.right,
+    );
+  });
+
   test('翻页方向随设置保存，未知值回退自动', () {
     for (final (direction, edge) in [
       (NovelPageDirection.auto, AxisDirection.right),
