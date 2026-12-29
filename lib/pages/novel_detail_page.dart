@@ -28,6 +28,7 @@ import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/app_hero.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/collect_button.dart';
 import '../widgets/comic_info_chips.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/cover_placeholder.dart';

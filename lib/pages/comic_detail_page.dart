@@ -35,6 +35,7 @@ import '../widgets/app_hero.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/book_brief.dart';
 import '../widgets/chapter_list_action_style.dart';
+import '../widgets/collect_button.dart';
 import '../widgets/comic_hero_tags.dart';
 import '../widgets/comic_info_chips.dart';
 import '../widgets/cover_image.dart';
@@ -42,7 +43,6 @@ import '../widgets/download_settings_sheet.dart';
 import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import 'comic_comments_sheet.dart';
-import 'comic_detail/collect_button.dart';
 import 'comic_detail/reading_actions.dart';
 
 part 'comic_detail/comic_detail_actions.dart';

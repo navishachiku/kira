@@ -268,7 +268,7 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: ComicCollectButton(
+          child: CollectButton(
             collected: _isCollected,
             style: buttonStyle,
             onPressed:

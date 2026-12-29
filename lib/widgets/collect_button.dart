@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../theme/app_icon_sizes.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_icon_sizes.dart';
 
-/// 收藏切换按钮：文字固定，用实心爱心与深色底表示已收藏，切换时尺寸不变。
+/// 漫画与小说详情页共用的收藏切换按钮：文字固定，用实心爱心与深色底表示已收藏，切换时尺寸不变。
 ///
 /// 用爱心区分「收藏」（服务端）与右上角的「书签」（本地）。
-class ComicCollectButton extends StatelessWidget {
-  const ComicCollectButton({
+class CollectButton extends StatelessWidget {
+  const CollectButton({
     super.key,
     required this.collected,
     required this.onPressed,

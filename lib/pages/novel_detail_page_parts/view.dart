@@ -46,13 +46,6 @@ extension _NovelDetailViewPart on _NovelDetailPageState {
     return '';
   }
 
-  /// 与漫画详情页完全同款文案：只有「收藏 / 已收藏」两态，不再造新词。
-  /// 未登录或状态未知时显示「收藏」，点下去由 [_toggleCollect] 引导登录。
-  String _collectLabel() {
-    final l10n = AppLocalizations.of(context)!;
-    return _collected == true ? l10n.alreadyCollectedLabel : l10n.collectButton;
-  }
-
   /// 动作行按漫画详情页顺序：下载、评论、收藏。
   Widget _buildDetailActions(NovelBook book) {
     final l10n = AppLocalizations.of(context)!;
@@ -95,16 +88,12 @@ extension _NovelDetailViewPart on _NovelDetailPageState {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: FilledButton.tonalIcon(
+          // 未登录或状态未知时按未收藏显示，点下去由 [_toggleCollect] 引导登录。
+          child: CollectButton(
+            collected: _collected == true,
             onPressed: _collecting || _queryLoading || book.uuid.isEmpty
                 ? null
                 : _toggleCollect,
-            // 用爱心区分「收藏」（服务端）与右上角的「书签」（本地）。
-            icon: Icon(
-              _collected == true ? Icons.favorite : Icons.favorite_border,
-              size: 18,
-            ),
-            label: Text(_collectLabel()),
             style: buttonStyle,
           ),
         ),

@@ -11,6 +11,7 @@
 - **作品简介**：漫画与 EPUB 复用受控 `BookBrief`（`lib/widgets/book_brief.dart`），13dp 正文、`onSurfaceVariant`，默认三行，点击正文展开 / 收起，不用评论式「展开全文」按钮。展开状态与横屏自动展开策略由页面持有；切换 EPUB 简介来源时重置状态，缺失简介不占位。
 - **Collapsible content**: Use `CollapsibleContent` (`lib/widgets/collapsible_content.dart`) to preserve child state across expand/collapse. It disables hidden input/focus/semantics and settles immediately when reduced motion is enabled; use `ReaderSettingsFold` for a complete reader-settings group.
 - **Cover images**: Use `CoverImage` (`lib/widgets/cover_image.dart`) for any network cover. It owns the fixed background, placeholder→image one-way fade-in, and reduced-motion handling; pass `placeholder` / `errorWidget` only when a page needs a custom tile. Never hand-write `CachedNetworkImage` fade params for covers.
+- **Collect button**: Use `CollectButton` (`lib/widgets/collect_button.dart`) for the detail-page collect toggle. The label stays `collectButton` in both states; the filled heart and darker fill mark the collected state, so the button never changes size.
 - **Cover placeholders**: Use `CoverPlaceholder()` / `CoverPlaceholder.error()` for the default cover placeholder/error boxes.
 - **Cover multi-selection**: Use `CoverSelectionBadge` on the cover; the card itself handles taps and selection semantics.
 - **Cover Hero flight**: Use `AppHero` (`lib/widgets/app_hero.dart`) instead of raw `Hero` so the flight is skipped when「减少动画」is on.
