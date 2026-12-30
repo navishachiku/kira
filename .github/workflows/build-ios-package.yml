@@ -81,7 +81,7 @@ jobs:
       - name: Enforce the iOS Flutter pin
         run: |
           set -euo pipefail
-          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.2"
+          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.9"
 
       - name: Set up Flutter and locked dependencies
         uses: ./.github/actions/setup-flutter
@@ -129,10 +129,10 @@ jobs:
   build-ios:
     name: Build and inspect unsigned device IPA
     needs: verify
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 100
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     outputs:
       artifact-id: ${{ steps.upload-ipa.outputs.artifact-id }}
       provenance-id: ${{ steps.upload-provenance.outputs.artifact-id }}
@@ -167,20 +167,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Require Xcode 26.3 without fallback
+      - name: Require Xcode 27.2 without fallback
         run: |
           set -euo pipefail
           mkdir -p artifacts/ios-diagnostics artifacts/ios-provenance
           if [ ! -d "$DEVELOPER_DIR" ]; then
-            printf '::error::Required Xcode 26.3 is missing: %s\n' "$DEVELOPER_DIR"
+            printf '::error::Required Xcode 27.2 is missing: %s\n' "$DEVELOPER_DIR"
             exit 1
           fi
           XCODE_VERSION=$(xcodebuild -version)
-          [[ "$XCODE_VERSION" == $'Xcode 26.3\n'* ]]
-          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.2"
+          [[ "$XCODE_VERSION" == $'Xcode 27.2\n'* ]]
+          test "$(tr -d '\r\n' < .flutter-version)" = "3.44.9"
           IPHONEOS_SDK=$(xcrun --sdk iphoneos --show-sdk-version)
           {
-            printf 'Runner: macos-15\n'
+            printf 'Runner: xcode-27\n'
             printf 'DEVELOPER_DIR: %s\n' "$DEVELOPER_DIR"
             printf '%s\n' "$XCODE_VERSION"
             printf 'iPhoneOS SDK: %s\n' "$IPHONEOS_SDK"
@@ -252,7 +252,7 @@ jobs:
           if git ls-files --error-unmatch ios/Podfile.lock > /dev/null 2>&1; then
             git diff --exit-code -- ios/Podfile.lock
           fi
-          # Flutter 3.44.2 skips IPA export with --no-codesign. Package Payload ourselves below.
+          # Flutter 3.44.9 skips IPA export with --no-codesign. Package Payload ourselves below.
 
       - name: Seal IPA with metadata and verify extracted device payload
         id: package

@@ -91,6 +91,10 @@ class EpubOriginalDocument {
   final String html;
   final ({double width, double height})? size;
   final List<NovelReaderTarget> links;
+
+  /// 只替换已清洗页面里的文字，版面与链接编号不变。
+  EpubOriginalDocument withHtml(String html) =>
+      EpubOriginalDocument._(html, size, links);
 }
 
 const _rasterMedia = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'};

@@ -24,6 +24,7 @@ import '../utils/novel_illustration_cache.dart';
 import '../utils/reading_history.dart';
 import '../utils/settings_reload.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/setting_search_target.dart';
 
 part 'cache_management/cache_models.dart';
@@ -270,12 +271,13 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _selectionMode
               ? l10n.cacheSelectedCards(_selectedSectionIds.length)
               : l10n.cacheManagementTitle,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (_selectionMode)
             IconButton(
               tooltip: l10n.cacheDeleteSelectedCardsTooltip,
@@ -300,7 +302,7 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
             onPressed: _loading ? null : _loadEntries,
             icon: const Icon(Icons.refresh_rounded),
           ),
-        ],
+        ]),
       ),
       body: _loading
           ? const Center(child: ExpressiveLoadingIndicator())

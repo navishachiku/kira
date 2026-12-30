@@ -111,7 +111,9 @@ extension _NovelCatalogEntries on _NovelVolumeCatalogState {
         ? AppLocalizations.of(
             context,
           )!.novelReaderUnnamedChapter(row.number + 1)
-        : stripVolumePrefix(name, _details[row.volume.id]?.volume.name ?? '');
+        : context.novelText(
+            stripVolumePrefix(name, _details[row.volume.id]?.volume.name ?? ''),
+          );
   }
 
   double _rowExtent(BuildContext context, _CatalogRow row) {

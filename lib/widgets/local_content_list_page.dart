@@ -16,6 +16,8 @@ import '../utils/folder_opener.dart';
 import '../utils/network_error.dart';
 import '../utils/toast.dart';
 import 'cover_selection_badge.dart';
+import 'duo_display_scope.dart';
+import 'fold_aware_grid.dart';
 
 /// Abstraction over local content entries for the list page.
 abstract class LocalContentEntry {
@@ -354,7 +356,9 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
     final grid = SliverPadding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       sliver: SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: foldAwareGridDelegate(
+          context,
+          leadingInset: AppSpacing.lg,
           maxCrossAxisExtent: 150,
           childAspectRatio: widget.gridAspectRatio,
           mainAxisSpacing: AppSpacing.md,
@@ -499,23 +503,36 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
           Positioned(
             right: 16,
             bottom: 16,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: '${widget.heroTagPrefix}_open_folder',
-                  onPressed: _openDownloadFolder,
-                  icon: const Icon(Icons.folder_open, size: 20),
-                  label: Text(
-                    l10n.openDownloadFolder,
-                    style: const TextStyle(fontSize: 13),
-                  ),
+            child: DuoSideFloating(
+              child: Builder(
+                builder: (context) => Flex(
+                  direction: DuoSideFloating.isInSide(context)
+                      ? Axis.vertical
+                      : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DuoFloatingLabel(
+                      heroTag: '${widget.heroTagPrefix}_open_folder',
+                      onPressed: _openDownloadFolder,
+                      icon: const Icon(Icons.folder_open, size: 20),
+                      label: l10n.openDownloadFolder,
+                      extended: FloatingActionButton.extended(
+                        heroTag: '${widget.heroTagPrefix}_open_folder',
+                        onPressed: _openDownloadFolder,
+                        icon: const Icon(Icons.folder_open, size: 20),
+                        label: Text(
+                          l10n.openDownloadFolder,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox.square(dimension: AppSpacing.md),
+                      trailing,
+                    ],
+                  ],
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  trailing,
-                ],
-              ],
+              ),
             ),
           ),
         ],
@@ -526,12 +543,13 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           _selectionMode
               ? l10n.selectedItems(_selectedPathWords.length)
               : widget.title,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           if (!_selectionMode && items.isNotEmpty)
             IconButton(
               onPressed: _deleting
@@ -541,7 +559,7 @@ class _LocalContentListPageState extends State<LocalContentListPage> {
               tooltip: l10n.batchManage,
             ),
           if (_selectionMode) ..._selectionActions(items, l10n),
-        ],
+        ]),
       ),
       body: body,
     );

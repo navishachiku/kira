@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_spacing.dart';
+import '../widgets/duo_display_scope.dart';
 
 List<String> appDisclaimerItems(AppLocalizations l10n) => [
   l10n.appDisclaimerItem1,
@@ -22,7 +23,10 @@ class DisclaimerPage extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.disclaimerTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.disclaimerTitle),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
         children: [

@@ -5,6 +5,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 import 'adaptive_motion.dart';
+import 'app_locale.dart';
 
 /// 顶部气泡式通知
 void showToast(
@@ -21,7 +22,7 @@ void showToast(
 
   entry = OverlayEntry(
     builder: (_) => _ToastWidget(
-      message: message,
+      message: isError ? AppLocale.text(message) : message,
       isError: isError,
       duration: duration,
       colorScheme: cs,

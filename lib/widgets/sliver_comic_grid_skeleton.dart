@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
+import 'fold_aware_grid.dart';
 import 'shimmer_skeleton.dart';
 
 /// 与漫画结果卡片使用相同响应式列宽的首屏骨架。
@@ -27,7 +28,9 @@ class SliverComicGridSkeleton extends StatelessWidget {
       ),
       sliver: ComicCoverSkeletonGrid(
         count: count,
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: foldAwareGridDelegate(
+          context,
+          leadingInset: horizontalPadding,
           maxCrossAxisExtent: cardExtent,
           childAspectRatio: 0.55,
           mainAxisSpacing: AppSpacing.md,

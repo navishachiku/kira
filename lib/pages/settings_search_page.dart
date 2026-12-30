@@ -13,6 +13,7 @@ import '../utils/app_logger.dart';
 import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
 import '../widgets/app_hero.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/settings_search_bar.dart';
 
 class SettingsSearchPage extends ConsumerStatefulWidget {
@@ -108,7 +109,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
               ),
               child: Row(
                 children: [
-                  const BackButton(),
+                  if (DuoPageFrame.implyLeading(context)) const BackButton(),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: AppHero(

@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show FlutterError, LicenseEntryWithLineBreaks, LicenseRegistry, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'package:system_fonts/system_fonts.dart';
 import 'api/copy_settings_auto_updater.dart';
 import 'backup/backup_auto_sync.dart';
 import 'l10n/app_localizations.dart';
+import 'models/novel_reader_settings.dart';
 import 'models/theme_settings.dart';
 import 'models/user_manager.dart';
 import 'pages/backup/backup_labels.dart';
@@ -27,22 +29,28 @@ import 'repositories/novel_bookshelf_repository.dart';
 import 'routing/app_router.dart';
 import 'theme/app_radius.dart';
 import 'theme/app_typography.dart';
+import 'utils/app_locale.dart';
 import 'utils/app_logger.dart';
 import 'utils/app_platform.dart';
 import 'utils/app_storage.dart';
 import 'utils/app_update.dart';
+import 'utils/chinese_converter.dart';
 import 'utils/display_mode_preference.dart';
 import 'utils/download_foreground_controller.dart';
 import 'utils/download_manager.dart';
+import 'utils/duo_display.dart';
 import 'utils/font_manager.dart';
 import 'utils/kira_links.dart';
 import 'utils/network_proxy.dart';
 import 'utils/novel_download_manager.dart';
+import 'utils/novel_traditional.dart';
+import 'utils/screen_posture.dart';
 import 'utils/settings_backup.dart';
 import 'utils/update_package_cache.dart';
 import 'widgets/app_sheet.dart';
 import 'widgets/backup_recovery_app.dart';
 import 'widgets/chapter_list_action_style.dart';
+import 'widgets/duo_display_scope.dart';
 import 'widgets/startup_failure_app.dart';
 import 'widgets/windows_update_prompt.dart';
 
@@ -67,14 +75,6 @@ Future<void> _clearExpiredCacheInBackground() async {
       ),
     );
   }
-}
-
-Locale _parseLocale(String raw) {
-  // 仅支持 'zh' 和 'zh-Hant'
-  if (raw == 'zh-Hant') {
-    return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
-  }
-  return const Locale('zh');
 }
 
 void main() {
@@ -181,8 +181,16 @@ void _installProcessErrorHandlers() {
 }
 
 Future<void> _bootstrap() async {
+  // 简转繁词库不是 pub 依赖，许可需手动登记到许可页。
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'OpenCC',
+    ], await rootBundle.loadString('assets/opencc/LICENSE'));
+  });
   await AppLogger.instance.init();
   await _startupStep('user_manager', () => UserManager().init());
+  // 繁体界面下错误原因、公告等文本需要词库，提前在后台加载。
+  if (AppLocale.isTraditional) unawaited(ChineseConverter.warmUp());
   await _startupStep('network_proxy', NetworkProxy.init);
   // 恢复漫画与轻小说持久化下载队列并自动续传。
   final comicDownloads = DownloadManager();
@@ -200,6 +208,8 @@ Future<void> _bootstrap() async {
       ),
     );
   }
+  // 小说列表的简转繁跟随阅读设置，词库在后台加载，不挡首帧。
+  unawaited(_startupStep('novel_reader_settings', NovelReaderSettings.load));
   final novelDownloads = NovelDownloadManager();
   // 离线库可能包含大量小说文件：恢复队列、探测清单与自动续传都不该挡在
   // 首帧之前，否则开屏白屏时长随用户下载量线性增长。首帧渲染完再跑。
@@ -396,6 +406,8 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
       InAppInstaller.instance.confirmWindowsInstall = _confirmWindowsInstall;
     }
     _user.addListener(_onChanged);
+    DuoDisplayService.instance.start();
+    unawaited(FoldableDevice.detect());
     WidgetsBinding.instance.addObserver(this);
     // 先尝试自动同步最近配置变化，再启动定时备份，避免旧设备抢先上传覆盖远端最新备份。
     _backupAutoSync = ref.read(backupAutoSyncProvider);
@@ -743,7 +755,10 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
         disableAnimations:
             mediaQuery.disableAnimations || _user.theme.reduceMotion,
       ),
-      child: child ?? const SizedBox.shrink(),
+      child: DuoDisplayRoot(
+        display: DuoDisplayService.instance.display,
+        child: NovelTextScope(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 
@@ -761,7 +776,10 @@ class _KiraAppState extends ConsumerState<KiraApp> with WidgetsBindingObserver {
       themeMode: _user.themeMode,
       routerConfig: _router,
       scaffoldMessengerKey: _messengerKey,
-      locale: _user.locale.isEmpty ? null : _parseLocale(_user.locale),
+      // 空值跟随系统，由下面的回调判定简繁。
+      locale: _user.locale.isEmpty ? null : AppLocale.current,
+      localeListResolutionCallback: (locales, _) =>
+          AppLocale.fromSystem(locales),
     );
   }
 }

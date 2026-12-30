@@ -15,7 +15,10 @@ class PackageLicensePage extends ConsumerWidget {
     final packages = ref.watch(packageLicensesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(packageName)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(packageName),
+      ),
       body: SafeArea(
         top: false,
         child: LayoutBuilder(

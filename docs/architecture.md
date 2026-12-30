@@ -71,3 +71,9 @@ CI 从 `secrets.COPY_AUTH_KEY` 注入（四个 workflow 均已接好）。
 - **Shared preference ownership is consolidated**: no preference key is declared in both `UserManager` and `ReaderSettings` / `CommentSettings` / `ThemeSettings` / `NetworkSettings`. The facade retains compatibility getters/setters for these formerly duplicated keys as pure delegates, including derived theme options. Its remaining own keys (e.g. `desktop_font_family`) are not duplicates.
 - Keep each preference's state, defaults, normalization and persistence in its owning sub-store; a facade wrapper adds neither a field nor another notification. `ThemeSettings` owns the floating-nav label downgrade, custom-color activation and native logo switching. On mobile, logo initialization reads the actual launcher icon without rewriting prefs; a logo change saves and notifies before invoking the native switch, and native failures retain the saved preference and original warning.
 - Sub-stores bind their prefs cache through `syncPrefs` during `initFromPrefs`, so reloading settings also rebinds subsequent writes to the loaded backend.
+
+## 界面语言
+
+- 简繁判定统一走 `lib/utils/app_locale.dart` 的 `AppLocale`：应用内选择优先，否则取系统语言列表里第一个中文；`zh_TW` / `zh_HK` / `zh_MO` 视为繁体。没有 `BuildContext` 时用 `AppLocale.l10n`，不要自行判断 `scriptCode`。
+- 界面文案一律写入两份 ARB。异常原因、公告等不在 ARB 里的简体文本，在展示处经 `AppLocale.text()` 转为繁体台湾用语；`NetworkError.message` / `describe`、`novelErrorMessage`、错误 `showToast` 与 `ErrorRetryView` 已内置。日志、比较与持久化保留原文，code 210 的响应体不转换。
+- iOS 权限说明在 `ios/Runner/zh-Hans.lproj`、`zh-Hant.lproj` 的 `InfoPlist.strings`；Android 听书通知的文案由 Dart 侧随界面语言传入。

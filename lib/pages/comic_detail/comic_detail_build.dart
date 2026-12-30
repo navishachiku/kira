@@ -3,23 +3,22 @@ part of '../comic_detail_page.dart';
 extension _ComicDetailUiBuilders on _ComicDetailPageState {
   Future<void> _refresh() async {
     _exitSelectionMode();
-    // 清缓存的同时作废旧目录和预取，避免详情返回前缓存被旧请求重新填满。
+    // 只作废在途请求，其他页仍可复用。
     ++_chapterRequest;
     ++_nextBrowseRequest;
     _loadingChapters = _keepShowingCachedChapters = false;
-    _chapterPageCache.clear();
-    await _loadComic();
+    await _loadComic(forceRefresh: true);
   }
 
   Widget _buildGroupSegments(Comic comic) {
-    return SegmentedButton<String>(
+    final segments = SegmentedButton<String>(
       showSelectedIcon: false,
       segments: comic.groups!.entries
           .map(
             (e) => ButtonSegment(
               value: e.key,
               label: Text(
-                '${e.value.name}(${e.value.count})',
+                '${e.value.name}(${_repo.chapters(e.key).knownTotal ?? e.value.count})',
                 style: const TextStyle(fontSize: 13),
               ),
             ),
@@ -44,15 +43,66 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
+    // 宽度足够时仍铺满分组区，窄栏和大字号只横滑分组，不挤压操作按钮。
+    return LayoutBuilder(
+      builder: (_, constraints) => SingleChildScrollView(
+        // 切到多页分组时该控件会换行，保留刚刚横滑到的分组。
+        key: PageStorageKey('comic-groups-${widget.pathWord}'),
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+          child: segments,
+        ),
+      ),
+    );
   }
 
   Widget _buildChapterListActions(ColorScheme cs) => Padding(
     padding: const EdgeInsets.only(left: AppSpacing.sm),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      children: [_buildSortButton(cs), _buildAutoLocateButton(cs)],
+      children: [
+        Tooltip(
+          message: AppLocalizations.of(context)!.timelineTitle,
+          child: FilledButton.tonal(
+            onPressed: _loadingChapters || _chapterListGroup != _selectedGroup
+                ? null
+                : _showChapterTimeline,
+            style: chapterListActionStyle(cs),
+            child: const Icon(
+              Icons.calendar_month_outlined,
+              size: AppIconSize.lg,
+            ),
+          ),
+        ),
+        _buildSortButton(cs),
+        _buildAutoLocateButton(cs),
+      ],
     ),
   );
+
+  Future<void> _showChapterTimeline() {
+    final comic = _comic!;
+    // 仅采用详情明确给出且不冲突的 ID，是否在本页最后更新日由时间线核对。
+    final latestIds = {
+      comic.lastChapterId?.trim() ?? '',
+      jsonString(comic.lastChapter, 'uuid').trim(),
+      jsonString(comic.lastChapter, 'id').trim(),
+    }..remove('');
+    return showUpdateTimelineSheet(
+      context,
+      timeline: UpdateTimeline.chapters(
+        _chapters,
+        latestChapterId: latestIds.length == 1 ? latestIds.single : null,
+        isFinished: const {
+          '已完结',
+          '已完結',
+          '完结',
+          '完結',
+        }.contains(jsonString(comic.status, 'display').trim()),
+      ),
+    );
+  }
 
   Widget _buildAutoLocateButton(ColorScheme cs) => ListenableBuilder(
     listenable: _readerSettings,
@@ -268,7 +318,9 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: CollectButton(
+            collected: _isCollected,
+            style: buttonStyle,
             onPressed:
                 comic.uuid == null ||
                     comic.uuid!.isEmpty ||
@@ -276,17 +328,6 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
                     _collecting
                 ? null
                 : _toggleCollect,
-            // 用爱心区分「收藏」（服务端）与右上角的「书签」（本地）。
-            icon: Icon(
-              _isCollected ? Icons.favorite : Icons.favorite_border,
-              size: 18,
-            ),
-            label: Text(
-              _isCollected
-                  ? AppLocalizations.of(context)!.alreadyCollectedLabel
-                  : AppLocalizations.of(context)!.collectButton,
-            ),
-            style: buttonStyle,
           ),
         ),
       ],
@@ -341,7 +382,7 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
       );
     }
 
-    final leftWidth = comicDetailInfoPaneWidth(size);
+    final leftWidth = comicDetailInfoPaneWidthOf(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -359,11 +400,7 @@ extension _ComicDetailUiBuilders on _ComicDetailPageState {
             ),
           ),
         ),
-        VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: cs.outlineVariant.withValues(alpha: 0.6),
-        ),
+        const TwoPaneDivider(),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,

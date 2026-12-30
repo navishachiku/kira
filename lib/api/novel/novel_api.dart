@@ -41,7 +41,11 @@ class NovelIdentityChangedException extends NovelApiException {
 /// collapsing every failure into a generic label; [fallback] is only used when
 /// the error carries no text at all.
 String novelErrorMessage(Object? error, {String? fallback}) =>
-    NetworkError.describe(error, fallback: fallback ?? '');
+    error is NovelApiException &&
+        error.isDiagnosticResponse &&
+        error.message.trim().isNotEmpty
+    ? error.message.trim()
+    : NetworkError.describe(error, fallback: fallback ?? '');
 
 /// An in-memory request snapshot. Credentials are private and never serialized.
 class NovelRequestIdentity {

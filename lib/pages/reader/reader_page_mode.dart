@@ -79,8 +79,52 @@ extension _ReaderPageMode on _ReaderPageState {
     }
     await _pageController.animateToPage(
       globalIndex,
-      duration: const Duration(milliseconds: 300),
+      duration: Duration(milliseconds: _pageCurlEnabled ? 420 : 300),
       curve: Curves.easeInOut,
+    );
+  }
+
+  /// 仿真翻页让位于「无动画翻页」与系统的减少动态效果。
+  bool get _pageCurlEnabled =>
+      _user.readerRealisticPageTurn &&
+      !_user.readerInstantPageTurn &&
+      !prefersReducedMotion(context);
+
+  /// 纸角从手指落点卷起；翻动途中的触摸不能让折线跳位。
+  void _recordCurlOrigin(Offset position) {
+    if (!_pageController.hasClients ||
+        _pageController.position.isScrollingNotifier.value) {
+      return;
+    }
+    final size = MediaQuery.sizeOf(context);
+    final fraction = _isVerticalPageMode
+        ? position.dx / size.width
+        : position.dy / size.height;
+    if (fraction.isFinite) _pageCurlOrigin = fraction.clamp(0.0, 1.0);
+  }
+
+  Widget _wrapPageCurl({
+    required int index,
+    required int itemCount,
+    required WidgetBuilder backBuilder,
+    required Widget child,
+    bool spread = false,
+  }) {
+    if (!_pageCurlEnabled) return child;
+    return PageCurlItem(
+      controller: _pageController,
+      index: index,
+      itemCount: itemCount,
+      edge: _isVerticalPageMode
+          ? AxisDirection.down
+          : _user.readerScrollDirection == 1
+          ? AxisDirection.left
+          : AxisDirection.right,
+      originY: () => _pageCurlOrigin,
+      backColor: ReaderChrome.surface,
+      spread: spread,
+      backBuilder: backBuilder,
+      child: child,
     );
   }
 
@@ -184,7 +228,10 @@ extension _ReaderPageMode on _ReaderPageState {
     final horizontal = instantDrag && !_isVerticalPageMode;
     final vertical = instantDrag && _isVerticalPageMode;
     return Listener(
-      onPointerDown: (_) => _flingBrakeGuard.onPointerDown(DateTime.now()),
+      onPointerDown: (event) {
+        _flingBrakeGuard.onPointerDown(DateTime.now());
+        _recordCurlOrigin(event.localPosition);
+      },
       child: GestureDetector(
         onTapUp: (details) => _handlePageModeTapAt(details.globalPosition),
         onHorizontalDragStart: horizontal ? _onInstantTurnDragStart : null,
@@ -267,47 +314,68 @@ extension _ReaderPageMode on _ReaderPageState {
           // 真实页面，拖动即可回翻（否则 PageView 无前页，拖动无响应）。
           _maybePrependPrevForPageMode();
         },
-        itemBuilder: (_, i) {
-          // 末尾空白页
-          if (hasEndBlank && i == totalChapters) {
-            return const SizedBox.expand();
-          }
-          final (ci, li) = _resolveChainImage(i);
-          final chapter = _chain[ci];
-          // 每章末页均显示底部操作（目录/评论/下一章），便于随时切换。
-          final isChapterLastPage = li == chapter.contents.length - 1;
-          // 只有当前页允许保持放大状态；切走的页自动复位缩放，
-          // 避免滑回时页面仍处于放大却无法平移的不一致状态。
-          final zoomActive =
-              i == _chainChapterStart(_chainIndex) + (_currentPage - 1);
-          final child = Center(
-            child: _buildReaderImageGesture(
-              chapter,
-              li,
-              retryKey: i,
-              zoomActive: zoomActive,
-            ),
-          );
-          if (isChapterLastPage) {
-            return Column(
-              children: [
-                Expanded(child: child),
-                _PageModeEndActions(
-                  hasNext: chapter.next != null,
-                  commentCount: _commentCountFor(chapter),
-                  onCatalog: _exitToCatalog,
-                  onComments: () => _showChapterComments(chapter: chapter),
-                  onNextChapter: chapter.next != null
-                      ? () => _goChapter(chapter.next)
-                      : null,
-                ),
-              ],
-            );
-          }
-          return child;
-        },
+        itemBuilder: (_, i) => _wrapPageCurl(
+          index: i,
+          itemCount: itemCount,
+          backBuilder: (_) => _buildPageBack(i),
+          child: _buildSinglePageItem(i, hasEndBlank: hasEndBlank),
+        ),
       ),
     );
     return _wrapPageModeGestures(pageView);
+  }
+
+  /// 单页纸背：隔着纸透出的镜像画面；画面以外的留白仍是背景色。
+  Widget _buildPageBack(int index) {
+    if (index >= _chainImageCount) return const SizedBox.expand();
+    final (ci, li) = _resolveChainImage(index);
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        0.2, 0, 0, 0, 188, //
+        0, 0.2, 0, 0, 185, //
+        0, 0, 0.2, 0, 178, //
+        0, 0, 0, 1, 0, //
+      ]),
+      child: Center(child: _buildImage(_chain[ci], li, retryKey: index)),
+    );
+  }
+
+  Widget _buildSinglePageItem(int i, {required bool hasEndBlank}) {
+    if (hasEndBlank && i == _chainImageCount) {
+      return const SizedBox.expand();
+    }
+    final (ci, li) = _resolveChainImage(i);
+    final chapter = _chain[ci];
+    // 每章末页均显示底部操作（目录/评论/下一章），便于随时切换。
+    final isChapterLastPage = li == chapter.contents.length - 1;
+    // 只有当前页允许保持放大状态；切走的页自动复位缩放，
+    // 避免滑回时页面仍处于放大却无法平移的不一致状态。
+    final zoomActive =
+        i == _chainChapterStart(_chainIndex) + (_currentPage - 1);
+    final child = Center(
+      child: _buildReaderImageGesture(
+        chapter,
+        li,
+        retryKey: i,
+        zoomActive: zoomActive,
+      ),
+    );
+    if (isChapterLastPage) {
+      return Column(
+        children: [
+          Expanded(child: child),
+          _PageModeEndActions(
+            hasNext: chapter.next != null,
+            commentCount: _commentCountFor(chapter),
+            onCatalog: _exitToCatalog,
+            onComments: () => _showChapterComments(chapter: chapter),
+            onNextChapter: chapter.next != null
+                ? () => _goChapter(chapter.next)
+                : null,
+          ),
+        ],
+      );
+    }
+    return child;
   }
 }

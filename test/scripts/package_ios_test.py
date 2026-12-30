@@ -81,7 +81,7 @@ class PackageIosTest(unittest.TestCase):
         self.entries[name] = stat.S_IFREG | 0o644, support.legacy_macho()
         self.write()
         self.assertEqual(package.validate_release(self.directory)["macho_binaries"], 5)
-        for content, message in ((support.legacy_macho(minimum=0x000F0000), "newer than"),
+        for content, message in ((support.legacy_macho(minimum=0x00100000), "newer than"),
                                  (support.legacy_macho(command=0x24), r"found \[\]"),
                                  (support.legacy_macho(cpu=0x01000007), "device arm64"),
                                  (support.legacy_macho(size=20), "LC_VERSION_MIN_IPHONEOS size")):
@@ -119,7 +119,7 @@ class PackageIosTest(unittest.TestCase):
     def test_malformed_macho_and_newer_os_fail(self):
         malformed = bytearray(support.macho())
         struct.pack_into("<I", malformed, 36, 0xFFFF)
-        for content, message in ((bytes(malformed), "command size"), (support.macho(minimum=0x000F0000), "newer than")):
+        for content, message in ((bytes(malformed), "command size"), (support.macho(minimum=0x00100000), "newer than")):
             with self.subTest(message=message):
                 self.entries["Runner"] = stat.S_IFREG | 0o755, content
                 self.write()
@@ -129,8 +129,8 @@ class PackageIosTest(unittest.TestCase):
         cases = [("CFBundleIdentifier", "com.example.kira", "bundle identifier"),
                  ("CFBundleShortVersionString", "9.9.9", "version differs"),
                  ("CFBundleVersion", "1", "build number differs"),
-                 ("MinimumOSVersion", "13.0", "must be 14.0"),
-                 ("MinimumOSVersion", "15.0", "must be 14.0"),
+                 ("MinimumOSVersion", "14.0", "must be 15.0"),
+                 ("MinimumOSVersion", "16.0", "must be 15.0"),
                  ("CFBundleSupportedPlatforms", ["iPhoneSimulator"], "device bundle"),
                  ("CFBundleExecutable", "../../outside", "executable name")]
         for key, value, message in cases:
@@ -219,6 +219,23 @@ class PackageIosTest(unittest.TestCase):
         self.entries["Runner"] = stat.S_IFREG | 0o755, bytes(data)
         self.write()
         self.expect_invalid("Unknown/truncated CodeDirectory version")
+
+    def test_icons_compiled_only_into_asset_catalog(self):
+        for catalog, valid in ((b"AppIcon\0AppIcon-1\0", True), (b"AppIcon-1\0", False), (b"AppIcon\0", False)):
+            with self.subTest(catalog=catalog):
+                entries = copy.deepcopy(self.entries)
+                info = plistlib.loads(entries["Info.plist"][1])
+                for key in ("CFBundleIcons", "CFBundleIcons~ipad"):
+                    del info[key]["CFBundlePrimaryIcon"]["CFBundleIconFiles"]
+                    del info[key]["CFBundleAlternateIcons"]["AppIcon-1"]["CFBundleIconFiles"]
+                entries["Info.plist"] = (entries["Info.plist"][0], plistlib.dumps(info))
+                entries["Assets.car"] = (entries["Assets.car"][0], catalog)
+                self.write(entries)
+                if valid:
+                    package.inspect_ipa(self.ipa, self.version)
+                else:
+                    with self.assertRaises(ValueError):
+                        package.inspect_ipa(self.ipa, self.version)
 
     def test_missing_aot_resources_and_debug_assets(self):
         for name in ("Frameworks/App.framework/App", "Frameworks/Flutter.framework/Flutter",

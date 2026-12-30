@@ -62,7 +62,9 @@ class _ComicGrid extends StatelessWidget {
             onTap: () => onOpen(comic, heroTagBase),
           );
         }, childCount: comics.length + (loadingMore ? 6 : 0)),
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: foldAwareGridDelegate(
+          context,
+          leadingInset: hp,
           maxCrossAxisExtent: cardExtent,
           childAspectRatio: 0.55,
           mainAxisSpacing: 12,

@@ -12,7 +12,11 @@ import 'package:kira/pages/reader/reader_long_press_zoom.dart';
 import 'package:kira/pages/reader_page.dart';
 import 'package:kira/utils/bookmark_store.dart';
 import 'package:kira/utils/double_page_layout.dart';
+import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/reading_history.dart';
+import 'package:kira/utils/screen_posture.dart';
+import 'package:kira/widgets/duo_display_scope.dart';
+import 'package:kira/widgets/novel_page_curl.dart';
 import 'package:kira/widgets/pinch_zoomable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,6 +140,7 @@ Future<UserManager> _openDoublePageReader(
   Set<String> failing = const {},
   bool doublePage = true,
   _ReaderMangaApi? manga,
+  ValueNotifier<DuoDisplay>? duo,
 }) async {
   ApiClient.setTestInstance(
     _ReaderApi(manga ?? _ReaderMangaApi(chapters, failing: failing)),
@@ -167,6 +172,9 @@ Future<UserManager> _openDoublePageReader(
           child: const Text('打开阅读器'),
         ),
       ),
+      builder: duo == null
+          ? null
+          : (context, child) => DuoDisplayRoot(display: duo, child: child!),
     ),
   );
   await tester.tap(find.text('打开阅读器'));
@@ -222,6 +230,291 @@ void main() {
     ApiClient.setTestInstance(originalApi);
     teardownSecureCredentialStoreForTest();
   });
+
+  for (final direction in [0, 1, 2]) {
+    testWidgets('iPhone Duo 书本姿态自动双页且不压折痕，展开后回到原来那一页（方向 $direction）', (
+      tester,
+    ) async {
+      const fold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const open = DuoDisplay(viewSize: Size(951, 669), foldBounds: fold);
+      const book = DuoDisplay(
+        viewSize: Size(951, 669),
+        foldBounds: fold,
+        halfOpened: true,
+      );
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = open.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(open);
+      addTearDown(duo.dispose);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {
+          'only': _chapter('only', contents: List.filled(8, _portraitPath)),
+        },
+        initialPage: 3,
+        direction: direction,
+        doublePage: false,
+        duo: duo,
+      );
+      Finder page(int index) =>
+          find.byKey(ValueKey('reader-image-only-$index'));
+      await _settleImages(tester);
+      expect(page(2).hitTestable(), findsOneWidget);
+      expect(page(3).hitTestable(), findsNothing);
+
+      duo.value = book;
+      await _settleImages(tester);
+      final rects = [tester.getRect(page(2)), tester.getRect(page(3))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect(rects.first.right, lessThanOrEqualTo(fold.left + 0.5));
+      expect(rects.last.left, greaterThanOrEqualTo(fold.right - 0.5));
+      expect(user.readerDoublePage, isFalse);
+      expect(
+        tester.getRect(find.byType(Slider)).right,
+        lessThanOrEqualTo(fold.left),
+      );
+
+      duo.value = open;
+      await _settleImages(tester);
+      expect(page(2).hitTestable(), findsOneWidget);
+      expect(page(3).hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final direction in [0, 1, 2]) {
+    testWidgets('自适应随 iPhone Duo 各姿态切换单双页并停在原页（方向 $direction）', (tester) async {
+      const innerFold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const poses = [
+        // 外屏直立、内屏侧躺、内屏直立、外屏侧躺、书本姿态、左右分屏。
+        (
+          DuoDisplay(viewSize: Size(382, 678), barEdge: DuoBarEdge.right),
+          false,
+        ),
+        (DuoDisplay(viewSize: Size(867, 669), foldBounds: innerFold), true),
+        (
+          DuoDisplay(
+            viewSize: Size(669, 951),
+            foldBounds: Rect.fromLTWH(0, 455.5, 669, 40),
+          ),
+          false,
+        ),
+        (DuoDisplay(viewSize: Size(678, 466)), false),
+        (
+          DuoDisplay(
+            viewSize: Size(951, 669),
+            foldBounds: innerFold,
+            halfOpened: true,
+          ),
+          true,
+        ),
+        (
+          DuoDisplay(
+            viewSize: Size(475, 669),
+            foldBounds: Rect.fromLTWH(455, 0, 20, 669),
+          ),
+          false,
+        ),
+      ];
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = poses.first.$1.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(poses.first.$1);
+      addTearDown(duo.dispose);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {
+          'only': _chapter('only', contents: List.filled(8, _portraitPath)),
+        },
+        initialPage: 3,
+        direction: direction,
+        doublePage: false,
+        duo: duo,
+      );
+      Finder page(int index) =>
+          find.byKey(ValueKey('reader-image-only-$index'));
+      await user.setReaderAdaptivePage(true);
+      for (final (pose, double) in poses) {
+        tester.view.physicalSize = pose.viewSize;
+        duo.value = pose;
+        await _settleImages(tester);
+        expect(page(2).hitTestable(), findsOneWidget, reason: '$pose');
+        expect(
+          page(3).hitTestable(),
+          double ? findsOneWidget : findsNothing,
+          reason: '${pose.viewSize}',
+        );
+      }
+      // 微调只影响对应状态，并立即生效。
+      tester.view.physicalSize = poses[3].$1.viewSize;
+      duo.value = poses[3].$1;
+      await user.reader.setAdaptiveDoublePage(
+        ScreenPosture.outerLandscape,
+        true,
+      );
+      await _settleImages(tester);
+      expect(page(3).hitTestable(), findsOneWidget);
+      // 开关关闭后回到手动设置；手动双页开关本身从未被改写。
+      tester.view.physicalSize = poses[1].$1.viewSize;
+      duo.value = poses[1].$1;
+      await user.setReaderAdaptivePage(false);
+      await _settleImages(tester);
+      expect(user.readerDoublePage, isFalse);
+      expect(page(3).hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final foldable in [true, false]) {
+    testWidgets('自适应子选项按机型显示并可微调、恢复默认（折叠机=$foldable）', (tester) async {
+      final duo = ValueNotifier(
+        foldable
+            ? const DuoDisplay(
+                viewSize: Size(951, 669),
+                foldBounds: Rect.fromLTWH(455.5, 0, 40, 669),
+              )
+            : DuoDisplay.none,
+      );
+      addTearDown(duo.dispose);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = foldable ? const Size(951, 669) : const Size(360, 780);
+      addTearDown(tester.view.reset);
+      final user = await _openDoublePageReader(
+        tester,
+        chapters: {'only': _chapter('only', pages: 10)},
+        doublePage: false,
+        duo: duo,
+      );
+      await _settleImages(tester);
+      await tester.tapAt(
+        foldable ? const Offset(475, 334) : const Offset(180, 390),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('reader-adaptive-postures')),
+        findsNothing,
+      );
+      await tester.tap(find.text('自适应'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('内屏'), foldable ? findsOneWidget : findsNothing);
+      expect(find.text('外屏'), foldable ? findsOneWidget : findsNothing);
+      expect(find.text('直立'), findsNWidgets(foldable ? 2 : 1));
+      expect(find.text('当前'), findsOneWidget);
+      expect(find.text('双页模式'), findsNothing);
+      final posture = foldable
+          ? ScreenPosture.innerLandscape
+          : ScreenPosture.portrait;
+      final row = find.byKey(ValueKey('reader-posture-${posture.name}'));
+      expect(
+        find.descendant(of: row, matching: find.text('当前')),
+        findsOneWidget,
+      );
+      final target = find.descendant(
+        of: row,
+        matching: find.text(foldable ? '单页' : '双页'),
+      );
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(user.reader.adaptiveDoublePage(posture), !foldable);
+      final reset = find.byKey(const ValueKey('reader-posture-reset'));
+      await tester.ensureVisible(reset);
+      await tester.pumpAndSettle();
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(user.reader.adaptiveDoublePage(posture), foldable);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final direction in [0, 1, 2]) {
+    for (final doublePage in [false, if (direction != 2) true]) {
+      testWidgets('仿真翻页跟手、落页与回翻（方向 $direction，双页=$doublePage）', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(900, 700));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final user = await _openDoublePageReader(
+          tester,
+          chapters: {
+            'only': _chapter(
+              'only',
+              pages: 8,
+              contents: List.filled(8, _portraitPath),
+            ),
+          },
+          coverAlone: false,
+          direction: direction,
+          doublePage: doublePage,
+        );
+        await _settleImages(tester);
+        expect(find.byType(PageCurlItem), findsNothing);
+        await user.setReaderRealisticPageTurn(true);
+        await tester.pumpAndSettle();
+        expect(find.byType(PageCurlItem), findsWidgets);
+
+        // 静止时页面内容与未开启时一致，只在翻动时出现纸背与光影。
+        Finder paints() => find.descendant(
+          of: find.byType(PageCurlItem),
+          matching: find.byType(CustomPaint),
+        );
+        final resting = paints().evaluate().length;
+        final forward = switch (direction) {
+          0 => const Offset(-300, 0),
+          1 => const Offset(300, 0),
+          _ => const Offset(0, -300),
+        };
+        final gesture = await tester.startGesture(const Offset(450, 350));
+        for (var step = 0; step < 10; step++) {
+          await gesture.moveBy(forward / 10);
+          await tester.pump();
+        }
+        expect(tester.takeException(), isNull);
+        final page = _controller(tester).page!;
+        expect(page, inExclusiveRange(0.1, 0.9));
+        expect(paints().evaluate().length, greaterThan(resting));
+        // 两页都钉在视口里，不再随 PageView 平移。
+        for (final element in find.byType(PageCurlItem).evaluate()) {
+          final item = element.widget as PageCurlItem;
+          if (item.index > 1) continue;
+          final box = tester.renderObject<RenderBox>(
+            find
+                .descendant(
+                  of: find.byWidget(item),
+                  matching: find.byType(ClipPath),
+                )
+                .first,
+          );
+          expect(
+            box.localToGlobal(Offset.zero).distance,
+            moreOrLessEquals(0, epsilon: 0.01),
+          );
+        }
+        await gesture.moveBy(forward);
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(_controller(tester).page, 1);
+        expect(paints().evaluate().length, resting);
+
+        await tester.dragFrom(const Offset(450, 350), -forward * 2);
+        await tester.pumpAndSettle();
+        expect(_controller(tester).page, 0);
+
+        // 无动画翻页优先，且不改写仿真开关。
+        await user.setReaderInstantPageTurn(true);
+        await tester.pumpAndSettle();
+        expect(find.byType(PageCurlItem), findsNothing);
+        expect(user.readerRealisticPageTurn, isTrue);
+      });
+    }
+  }
 
   testWidgets('非首页续读：initialPage 成为跨页首页，不丢那一页', (tester) async {
     // 20 页 + 首图单页：自然分组是 [0] [1,2] [3,4] [5,6] [7,8] [9,10]…。

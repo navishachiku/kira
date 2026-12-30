@@ -23,27 +23,30 @@ import '../theme/app_typography.dart';
 import '../utils/app_logger.dart';
 import '../utils/cover_brightness_filter.dart';
 import '../utils/download_manager.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/app_hero.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/collect_button.dart';
 import '../widgets/comic_info_chips.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/cover_placeholder.dart';
 import '../widgets/download_settings_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/novel_comments_sheet.dart';
 import '../widgets/novel_hero_tags.dart';
 import '../widgets/novel_volume_catalog.dart';
 import '../widgets/novel_widgets.dart';
 import 'comic_detail_page.dart'
-    show ChapterCard, comicDetailUsesTwoPane, comicDetailInfoPaneWidth;
+    show ChapterCard, comicDetailUsesTwoPane, comicDetailInfoPaneWidthOf;
 import 'novel_filter_page.dart';
 
-part 'novel_detail_page_parts/read_button.dart';
-part 'novel_detail_page_parts/view.dart';
-part 'novel_detail_page_parts/slivers.dart';
 part 'novel_detail_page_parts/body.dart';
+part 'novel_detail_page_parts/read_button.dart';
+part 'novel_detail_page_parts/slivers.dart';
+part 'novel_detail_page_parts/view.dart';
 
 class NovelDetailPage extends ConsumerStatefulWidget {
   const NovelDetailPage({
@@ -709,12 +712,13 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
     final hasDownloads = _hasDownloads;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
-          book?.name ?? l10n.novelTitle,
+          book == null ? l10n.novelTitle : context.novelText(book.name),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             key: const ValueKey('novel_detail_bookmark'),
             icon: Icon(
@@ -725,7 +729,7 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
             tooltip: _bookmarkGrouped ? l10n.bookmarkRemove : l10n.bookmarkAdd,
             onPressed: _toggleBookmarkGroup,
           ),
-        ],
+        ], hasFloating: showReadButton || hasDownloads),
       ),
       // 继续阅读固定在右下角，与漫画详情页的续读入口同款、同位置。
       body: Stack(
@@ -746,39 +750,47 @@ class _NovelDetailPageState extends ConsumerState<NovelDetailPage> {
           if (showReadButton || hasDownloads)
             Positioned(
               left: book != null && comicDetailUsesTwoPane(size)
-                  ? comicDetailInfoPaneWidth(size) + 1 + AppSpacing.lg
+                  ? comicDetailInfoPaneWidthOf(context) +
+                        (DuoDisplayScope.of(context).verticalFold?.width ?? 1) +
+                        AppSpacing.lg
                   : AppSpacing.lg,
               right: AppSpacing.lg,
               bottom: AppSpacing.lg,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  // 与漫画一致，下载中心固定在右下续读按钮上方。
-                  if (hasDownloads)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: showReadButton ? AppSpacing.md : 0,
-                      ),
-                      child: FloatingActionButton(
-                        heroTag: 'novel_download_center',
-                        tooltip: l10n.downloadCenterTitle,
-                        onPressed: () => context
-                            .pushNamed(
-                              AppRoutes.downloadCenter,
-                              queryParameters: {
-                                'tab': _hasDownloadTasks ? '2' : '1',
-                              },
-                            )
-                            .then((_) => _onDownloadsChanged()),
-                        child: const Icon(
-                          Icons.download_for_offline,
-                          size: AppIconSize.xl,
+              child: DuoSideFloating(
+                child: Builder(
+                  builder: (context) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: DuoSideFloating.isInSide(context)
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.end,
+                    children: [
+                      // 与漫画一致，下载中心固定在右下续读按钮上方。
+                      if (hasDownloads)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: showReadButton ? AppSpacing.md : 0,
+                          ),
+                          child: FloatingActionButton(
+                            heroTag: 'novel_download_center',
+                            tooltip: l10n.downloadCenterTitle,
+                            onPressed: () => context
+                                .pushNamed(
+                                  AppRoutes.downloadCenter,
+                                  queryParameters: {
+                                    'tab': _hasDownloadTasks ? '2' : '1',
+                                  },
+                                )
+                                .then((_) => _onDownloadsChanged()),
+                            child: const Icon(
+                              Icons.download_for_offline,
+                              size: AppIconSize.xl,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  if (showReadButton) _buildReadButton(),
-                ],
+                      if (showReadButton) _buildReadButton(),
+                    ],
+                  ),
+                ),
               ),
             ),
         ],

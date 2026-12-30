@@ -193,6 +193,7 @@ class NovelReaderDocument implements NovelTextDocument {
 
   /// 构造时传入的原始 entry 序列（含插图），空行显隐切换时据此重建。
   final List<NovelReaderEntry> _source;
+  List<NovelReaderEntry> get source => _source;
   final List<NovelReaderEntry> entries;
   final List<int> _offsets = [];
   final Map<int, int> _entryOffsets = {};
@@ -201,12 +202,14 @@ class NovelReaderDocument implements NovelTextDocument {
   @override
   int itemCount = 0;
 
-  /// 以同一份原始内容换一种空行策略重建（空行显隐开关）。
-  NovelReaderDocument rebuild({required bool ignoreBlankParagraphs}) =>
-      NovelReaderDocument(
-        _source,
-        ignoreBlankParagraphs: ignoreBlankParagraphs,
-      );
+  /// 换一种空行策略重建；[source] 为同一内容的简繁转换结果，下标须一致。
+  NovelReaderDocument rebuild({
+    required bool ignoreBlankParagraphs,
+    List<NovelReaderEntry>? source,
+  }) => NovelReaderDocument(
+    source ?? _source,
+    ignoreBlankParagraphs: ignoreBlankParagraphs,
+  );
 
   /// 章节起点按整卷进度条的 0..1 坐标表示；插图不占正文进度。
   @override
@@ -302,15 +305,18 @@ class NovelReaderVolumeDocument {
   final String volumeName;
   final NovelReaderDocument document;
 
-  /// 空行显隐切换：同一份原始内容按新策略重建，锚点身份不变。
-  NovelReaderVolumeDocument rebuilt({required bool ignoreBlankParagraphs}) =>
-      NovelReaderVolumeDocument(
-        volumeId: volumeId,
-        volumeName: volumeName,
-        document: document.rebuild(
-          ignoreBlankParagraphs: ignoreBlankParagraphs,
-        ),
-      );
+  /// 空行显隐或简繁切换：按新策略重建，锚点身份不变。
+  NovelReaderVolumeDocument rebuilt({
+    required bool ignoreBlankParagraphs,
+    List<NovelReaderEntry>? source,
+  }) => NovelReaderVolumeDocument(
+    volumeId: volumeId,
+    volumeName: volumeName,
+    document: document.rebuild(
+      ignoreBlankParagraphs: ignoreBlankParagraphs,
+      source: source,
+    ),
+  );
 }
 
 /// 连续阅读的卷栈：把「当前卷 + 下一卷」拼成一个可滚动的正文序列。

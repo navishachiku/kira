@@ -8,6 +8,7 @@ import 'novel_reader_chapter_divider.dart';
 import 'novel_reader_dialogue.dart';
 import 'novel_reader_document.dart';
 import 'novel_reader_rich_text.dart';
+import 'novel_vertical_text.dart';
 
 /// 段落显示文本：空行渲染为单个空格，空章节显示占位文案（与滚动模式一致）。
 /// 分页测量与页面渲染共用，保证两处排版输入一致。
@@ -69,7 +70,12 @@ class NovelPaginationSpec {
     required this.emptyChapterText,
     this.dialogue,
     this.chapterStart,
+    this.vertical = false,
   });
+
+  /// 直排：[size] 的宽为列高、高为各列累计的可用宽度，「行」即一列；
+  /// [viewportHeight] 与 [contentTopInset] 相应取整屏宽与右侧留白。
+  final bool vertical;
 
   /// 正文样式（含 fontSize / height / color）。
   final TextStyle textStyle;
@@ -315,7 +321,7 @@ class NovelReaderPaginator {
     if (paragraph.hasImage) {
       return NovelTextMetrics(
         lineHeights: [
-          novelInlineImageHeight(
+          (spec.vertical ? novelInlineImageWidth : novelInlineImageHeight)(
             paragraph,
             spec.size.width,
             spec.size.height - _pageHeightSafety,
@@ -361,6 +367,19 @@ class NovelReaderPaginator {
     TextStyle style, {
     TextSpan? span,
   }) {
+    if (spec.vertical) {
+      final layout = NovelVerticalLayout(
+        span ?? TextSpan(text: text, style: style),
+        textScaler: spec.textScaler,
+        extent: spec.size.width,
+      );
+      final count = layout.columnCount;
+      return NovelTextMetrics(
+        lineHeights: List.filled(count, layout.pitch),
+        lineOffsets: layout.columnOffsets,
+        lineTops: [for (var i = 0; i < count; i++) i * layout.pitch],
+      );
+    }
     // TextPainter 没有 style 参数：样式必须挂在根 span 上，否则会按默认
     // 字号测量，与渲染结果不一致（页面溢出）。
     final painter = TextPainter(
@@ -616,3 +635,13 @@ const double _pageHeightSafety = 0.5;
     horizontalPadding: side,
   );
 }
+
+/// 直排的列会顶到正文区上下边缘，额外留出边距；朗读圆点也画在这里。
+EdgeInsets novelContentInsets(EdgeInsets padding, {required bool vertical}) =>
+    vertical
+    ? padding + const EdgeInsets.symmetric(vertical: AppSpacing.lg)
+    : padding;
+
+/// 段距落在阅读方向的下一段一侧：横排在下方，直排在左侧。
+EdgeInsets novelParagraphGap(double gap, {required bool vertical}) =>
+    vertical ? EdgeInsets.only(left: gap) : EdgeInsets.only(bottom: gap);

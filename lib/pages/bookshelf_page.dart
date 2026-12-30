@@ -34,7 +34,9 @@ import '../widgets/bookshelf_refresh_sheet.dart';
 import '../widgets/branch_bottom_slack.dart';
 import '../widgets/comic_card_skeleton.dart';
 import '../widgets/comic_hero_tags.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/fold_aware_grid.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/login_expired_dialog.dart';
 import '../widgets/ordering_tile.dart';
@@ -875,7 +877,9 @@ class _BookshelfPageState extends ConsumerState<_ComicBookshelfPage>
                       (_, _) => const ComicCardSkeleton(),
                       childCount: 12,
                     ),
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    gridDelegate: foldAwareGridDelegate(
+                      context,
+                      leadingInset: hp,
                       maxCrossAxisExtent: cardExtent,
                       childAspectRatio: 0.55,
                       mainAxisSpacing: 12,

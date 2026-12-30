@@ -10,7 +10,9 @@ import 'package:kira/models/user_manager.dart';
 import 'package:kira/routing/app_router.dart';
 import 'package:kira/routing/main_shell.dart';
 import 'package:kira/utils/app_update.dart';
+import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/remote_notice_service.dart';
+import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_helpers.dart';
@@ -149,6 +151,7 @@ Future<GoRouter> _pumpShell(
   WidgetTester tester, {
   double textScale = 1,
   Locale locale = const Locale('zh'),
+  ValueNotifier<DuoDisplay>? duo,
 }) async {
   final router = _buildRouter();
   addTearDown(() async {
@@ -165,7 +168,9 @@ Future<GoRouter> _pumpShell(
         data: MediaQuery.of(
           context,
         ).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
+        child: duo == null
+            ? child!
+            : DuoDisplayRoot(display: duo, child: child!),
       ),
     ),
   );
@@ -225,6 +230,73 @@ void main() {
   });
 
   tearDown(teardownSecureCredentialStoreForTest);
+
+  testWidgets('iPhone Duo 竖排时导航进侧栏，内屏竖持回到底部且页面状态不丢', (tester) async {
+    addTearDown(tester.view.reset);
+    final duo = ValueNotifier(DuoDisplay.none);
+    addTearDown(duo.dispose);
+    void pose(DuoDisplay display) {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = display.viewSize
+        ..padding = FakeViewPadding(right: display.barEdge == null ? 0 : 84)
+        ..viewPadding = FakeViewPadding(
+          right: display.barEdge == null ? 0 : 84,
+        );
+      duo.value = display;
+    }
+
+    const closed = DuoDisplay(
+      viewSize: Size(466, 678),
+      barEdge: DuoBarEdge.right,
+      occlusions: [Rect.fromLTWH(382, 0, 84, 170)],
+    );
+    pose(closed);
+    final router = await _pumpShell(tester, duo: duo);
+    router.go('/search');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('count:0'));
+    await tester.pumpAndSettle();
+
+    void expectSideNav() {
+      final rail = tester.getRect(find.byType(NavigationRail));
+      final width = tester.view.physicalSize.width;
+      expect(rail.left, greaterThanOrEqualTo(width - 84));
+      expect(rail.right, lessThanOrEqualTo(width));
+      expect(find.byType(GNav), findsNothing);
+      expect(find.text('count:1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    expectSideNav();
+    expect(
+      tester.getRect(find.byType(NavigationRail)).top,
+      greaterThanOrEqualTo(170),
+    );
+
+    pose(
+      const DuoDisplay(
+        viewSize: Size(951, 669),
+        barEdge: DuoBarEdge.right,
+        foldBounds: Rect.fromLTWH(455.5, 0, 40, 669),
+        occlusions: [Rect.fromLTWH(867, 0, 84, 120)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectSideNav();
+
+    pose(
+      const DuoDisplay(
+        viewSize: Size(669, 951),
+        foldBounds: Rect.fromLTWH(0, 455.5, 669, 40),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(GNav), findsOneWidget);
+    expect(find.text('count:1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (size, scale) in [
     (const Size(800, 360), 1.0),

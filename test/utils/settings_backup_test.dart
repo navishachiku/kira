@@ -7,6 +7,7 @@ import 'package:kira/models/reader_settings.dart';
 import 'package:kira/models/secure_credential_store.dart';
 import 'package:kira/models/user_manager.dart';
 import 'package:kira/utils/reading_history.dart';
+import 'package:kira/utils/screen_posture.dart';
 import 'package:kira/utils/settings_backup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -331,9 +332,25 @@ void main() {
       // 先改到非默认值，导出，再改成另一组值确认导入能把它覆盖回去。
       await user.setReaderDoublePage(true);
       await user.setReaderDoublePageCoverAlone(false);
+      await user.setReaderAdaptivePage(true);
+      await user.setReaderRealisticPageTurn(true);
+      for (final posture in ScreenPosture.values) {
+        await user.reader.setAdaptiveDoublePage(
+          posture,
+          !user.reader.adaptiveDoublePage(posture),
+        );
+      }
+      final adjusted = [
+        for (final posture in ScreenPosture.values)
+          user.reader.adaptiveDoublePage(posture),
+      ];
       final backup = await service.exportPlainText();
       final preferences = preferencesOf(decodeBackup(backup));
       expect(preferences['reader_double_page'], {
+        'type': 'bool',
+        'value': true,
+      });
+      expect(preferences['reader_adaptive_page'], {
         'type': 'bool',
         'value': true,
       });
@@ -342,6 +359,9 @@ void main() {
         'value': false,
       });
 
+      await user.setReaderAdaptivePage(false);
+      await user.setReaderRealisticPageTurn(false);
+      await user.reader.resetAdaptiveDoublePage(ScreenPosture.values);
       await user.setReaderDoublePage(false);
       await user.setReaderDoublePageCoverAlone(true);
       await service.importPlainText(
@@ -352,6 +372,12 @@ void main() {
       await user.init(persistMigrations: false);
 
       expect(user.readerDoublePage, isTrue);
+      expect(user.readerAdaptivePage, isTrue);
+      expect(user.readerRealisticPageTurn, isTrue);
+      expect([
+        for (final posture in ScreenPosture.values)
+          user.reader.adaptiveDoublePage(posture),
+      ], adjusted);
       expect(user.readerDoublePageCoverAlone, isFalse);
     },
   );

@@ -15,6 +15,7 @@ import '../theme/app_spacing.dart';
 import '../utils/network_error.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/setting_search_target.dart';
 
 part 'ai_config/ai_config_bubbles.dart';
@@ -525,6 +526,7 @@ class _AiConfigPageState extends State<AiConfigPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -559,7 +561,7 @@ class _AiConfigPageState extends State<AiConfigPage> {
               ),
           ],
         ),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             tooltip: l10n.aiConfigSessionHistory,
             icon: const Icon(Icons.history),
@@ -578,7 +580,7 @@ class _AiConfigPageState extends State<AiConfigPage> {
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: _clearChat,
           ),
-        ],
+        ]),
       ),
       body: Column(
         children: [

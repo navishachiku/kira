@@ -27,6 +27,7 @@ import '../utils/network_proxy.dart';
 import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import '../widgets/setting_tile_group.dart';
@@ -219,8 +220,9 @@ class _NetworkPageState extends ConsumerState<NetworkPage>
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(l10n.networkTitle),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           SettingAnchor(
             id: 'network.networkRefreshSystemProxy',
             child: IconButton(
@@ -239,7 +241,7 @@ class _NetworkPageState extends ConsumerState<NetworkPage>
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
-        ],
+        ]),
       ),
       body: SettingsListView(
         padding: EdgeInsets.fromLTRB(hp, 8, hp, 32),

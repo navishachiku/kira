@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+import 'dart:ui' show Rect, Size;
+
 /// 双页阅读的排版模型：把「章节 + 章节内页码」映射成「第几个跨页」。
 ///
-/// 纯计算、不依赖 Flutter，便于单测。跨页只在同一章节内部成对，
+/// 纯计算、不依赖 widget，便于单测。跨页只在同一章节内部成对，
 /// 不做跨章拼合：章节末页不足两页时独占一个跨页，回翻/前进的边界
 /// 因此与「一章一页」的单页模式完全一致。
 typedef DoublePageAnchor = ({int chapterIndex, int imageIndex});
@@ -191,5 +194,45 @@ class DoublePageLayout {
   List<DoublePageAnchor> pagesInSpread(int spreadIndex) {
     if (chapterCount == 0 || spreadCount <= 0) return const [];
     return _groups[spreadIndex.clamp(0, spreadCount - 1)];
+  }
+}
+
+/// 书本姿态下的跨页定位：左右页分居折痕两侧、等高，内缘贴着折痕。
+class DoublePageFoldLayout {
+  const DoublePageFoldLayout({required this.bounds, required this.gutter});
+
+  /// 含折痕空隙在内的整组范围。
+  final Rect bounds;
+
+  /// 两页之间留给折痕的宽度。
+  final double gutter;
+
+  /// 折痕不在视口内部时返回 null，由调用方按普通双页处理。
+  static DoublePageFoldLayout? fit({
+    required Size viewport,
+    required Rect fold,
+    required double leftAspect,
+    required double rightAspect,
+  }) {
+    final rightSpace = viewport.width - fold.right;
+    if (fold.left <= 0 ||
+        rightSpace <= 0 ||
+        leftAspect <= 0 ||
+        rightAspect <= 0) {
+      return null;
+    }
+    final height = math.min(
+      viewport.height,
+      math.min(fold.left / leftAspect, rightSpace / rightAspect),
+    );
+    return DoublePageFoldLayout(
+      gutter: fold.width,
+      bounds: Rect.fromLTRB(
+        fold.left - height * leftAspect,
+        (viewport.height - height) / 2,
+        fold.right + height * rightAspect,
+        (viewport.height + height) / 2,
+      ),
+    );
   }
 }

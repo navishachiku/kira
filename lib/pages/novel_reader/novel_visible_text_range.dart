@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'novel_reader_document.dart';
+import 'novel_vertical_text.dart';
 
 /// 原始段落的 UTF-16 半开区间；不复制正文，也不使用随排版变化的页码。
 class NovelVisibleTextRange {
@@ -89,6 +90,15 @@ class RenderNovelTextRangeProbe extends RenderProxyBox {
     _text = null;
   }
 
+  RenderNovelVerticalText? _resolveVertical() {
+    RenderBox? current = child;
+    for (var depth = 0; current != null && depth < 8; depth++) {
+      if (current is RenderNovelVerticalText) return current;
+      current = current is RenderProxyBox ? current.child : null;
+    }
+    return null;
+  }
+
   RenderParagraph? _resolveText() {
     if (_text case final cached? when cached.attached) return cached;
     RenderBox? current = child;
@@ -102,6 +112,20 @@ class RenderNovelTextRangeProbe extends RenderProxyBox {
 
   NovelVisibleTextRange? visibleRange(RenderBox viewport) {
     if (!attached || !hasSize || paragraph.text.isEmpty) return null;
+    final vertical = _resolveVertical();
+    if (vertical != null) {
+      if (!vertical.hasSize) return null;
+      final left = vertical.localToGlobal(Offset.zero, ancestor: viewport).dx;
+      final range = vertical.visibleRange(-left, viewport.size.width - left);
+      if (range == null) return null;
+      final length = paragraph.text.length;
+      return NovelVisibleTextRange(
+        paragraph: paragraph,
+        itemIndex: itemIndex,
+        start: range.$1.clamp(0, length),
+        end: range.$2.clamp(0, length),
+      );
+    }
     final text = _resolveText();
     if (text == null || !text.hasSize || text.size.isEmpty) return null;
     final origin = text.localToGlobal(Offset.zero, ancestor: viewport);

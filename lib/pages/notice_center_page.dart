@@ -11,17 +11,20 @@ import '../models/user_manager.dart';
 import '../theme/app_icon_sizes.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/network_error.dart';
 import '../utils/remote_notice_service.dart';
 import '../utils/time_format.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/setting_search_target.dart';
 import '../widgets/settings_section.dart';
 import '../widgets/startup_notice_dialog.dart';
+import '../widgets/timeline_item.dart';
 
 class NoticeCenterPage extends StatefulWidget {
   const NoticeCenterPage({super.key, RemoteNoticeService? service})
@@ -241,8 +244,9 @@ class _NoticeCenterPageState extends State<NoticeCenterPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(AppLocalizations.of(context)!.noticeCenterTitle),
-        actions: [
+        actions: DuoPageFrame.actions(context, [
           IconButton(
             tooltip: AppLocalizations.of(context)!.noticeSettingsTooltip,
             onPressed: _openNoticeSettings,
@@ -265,7 +269,7 @@ class _NoticeCenterPageState extends State<NoticeCenterPage> {
                   )
                 : const Icon(Icons.refresh_rounded),
           ),
-        ],
+        ]),
       ),
       body: _buildBody(),
     );
@@ -551,75 +555,33 @@ class _NoticeTimelineItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _noticeVisualStyle(Theme.of(context).colorScheme, notice);
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 32,
-            child: Column(
+    return TimelineItem(
+      first: first,
+      last: last,
+      marker: _TimelineDot(notice: notice),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: NoticeCard(
+          type: notice.type,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
               children: [
-                Expanded(child: _TimelineLine(visible: !first)),
-                _TimelineDot(notice: notice),
-                Expanded(child: _TimelineLine(visible: !last)),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, unread ? 32 : 16, 16),
+                  child: _NoticeContent(notice: notice, expanded: expanded),
+                ),
+                if (unread)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: _UnreadDot(noticeId: notice.id, color: style.accent),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: NoticeCard(
-                type: notice.type,
-                child: InkWell(
-                  onTap: onTap,
-                  child: Stack(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          16,
-                          unread ? 32 : 16,
-                          16,
-                        ),
-                        child: _NoticeContent(
-                          notice: notice,
-                          expanded: expanded,
-                        ),
-                      ),
-                      if (unread)
-                        Positioned(
-                          top: 12,
-                          right: 12,
-                          child: _UnreadDot(
-                            noticeId: notice.id,
-                            color: style.accent,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-    );
-  }
-}
-
-class _TimelineLine extends StatelessWidget {
-  const _TimelineLine({required this.visible});
-
-  final bool visible;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.outlineVariant;
-    return Container(
-      width: 2,
-      margin: const EdgeInsets.symmetric(horizontal: 15),
-      color: visible ? color.withValues(alpha: 0.7) : Colors.transparent,
     );
   }
 }
@@ -674,7 +636,7 @@ class _NoticeContent extends StatelessWidget {
       children: [
         NoticeHeading(
           type: notice.type,
-          title: notice.title,
+          title: AppLocale.text(notice.title),
           trailing: Text(
             TimeFormat.relative(
               notice.publishedAt,
@@ -694,7 +656,10 @@ class _NoticeContent extends StatelessWidget {
         ],
         if (expanded) ...[
           const SizedBox(height: AppSpacing.md),
-          _NoticePlainText(data: notice.content, linkColor: style.accent),
+          _NoticePlainText(
+            data: AppLocale.text(notice.content),
+            linkColor: style.accent,
+          ),
           if (notice.url != null) ...[
             const SizedBox(height: AppSpacing.md),
             Align(

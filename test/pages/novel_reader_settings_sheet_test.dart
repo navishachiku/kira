@@ -1286,6 +1286,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('convert to traditional is reachable without unfolding', (
+    tester,
+  ) async {
+    var latest = const NovelReaderSettings();
+    await _mount(tester, onChanged: (value) => latest = value);
+    await _tapVisible(tester, 'novel-convert-traditional');
+    expect(latest.convertToTraditional, isTrue);
+    await _tapVisible(tester, 'novel-convert-traditional');
+    expect(latest.convertToTraditional, isFalse);
+  });
+
   testWidgets('ignore blank paragraphs toggles and persists', (tester) async {
     var latest = const NovelReaderSettings();
     await _mount(tester, onChanged: (value) => latest = value);
@@ -1714,6 +1725,43 @@ void main() {
     });
   }
 
+  testWidgets('滚动与翻页模式都能切换横排与竖排', (tester) async {
+    var latest = const NovelReaderSettings();
+    await _mount(tester, onChanged: (value) => latest = value);
+    await tester.tap(find.text('竖排'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isTrue);
+    await tester.tap(find.text('翻页'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isTrue);
+    await tester.tap(find.text('横排'));
+    await tester.pumpAndSettle();
+    expect(latest.verticalText, isFalse);
+  });
+
+  testWidgets('翻页方向仅在翻页模式显示并可切换', (tester) async {
+    var latest = const NovelReaderSettings(mode: NovelReaderMode.paged);
+    await _mount(
+      tester,
+      settings: latest,
+      onChanged: (value) => latest = value,
+    );
+    await _toggleFold(tester, 'novel-page-turn-settings');
+    final row = find.byKey(const ValueKey('novel-page-direction'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: row, matching: find.text('跟随排版')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('右到左').last);
+    await tester.pumpAndSettle();
+    expect(latest.pageDirection, NovelPageDirection.rightToLeft);
+    await tester.ensureVisible(find.text('滚动'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('滚动'));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+  });
+
   testWidgets('reading mode switch reveals and edits page-turn settings', (
     tester,
   ) async {
@@ -1920,7 +1968,7 @@ void main() {
         final realisticTile = find.byKey(
           const ValueKey('novel-realistic-page-turn'),
         );
-        final label = locale.scriptCode == 'Hant' ? '仿真翻頁' : '仿真翻页';
+        final label = locale.scriptCode == 'Hant' ? '擬真翻頁' : '仿真翻页';
         expect(
           find.descendant(of: realisticTile, matching: find.text(label)),
           findsOneWidget,

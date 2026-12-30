@@ -21,6 +21,7 @@ import '../utils/display_mode_preference.dart';
 import '../utils/font_manager.dart';
 import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import '../widgets/setting_tile_group.dart';
@@ -728,35 +729,28 @@ class _AppearancePageState extends State<AppearancePage>
       body = SettingsListView(
         padding: EdgeInsets.fromLTRB(hp, AppSpacing.sm, hp, AppSpacing.sm),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: spaced([
-                    themeModeSection,
-                    colorOptionsSection,
-                    if (!useDynamicColor) themeStyleSection,
-                    appFontCard,
-                    ?desktopFontCard,
-                    motionSection,
-                  ]),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: spaced([
-                    navCard,
-                    shadowSection,
-                    iconSection,
-                    ?refreshRateCard,
-                  ]),
-                ),
-              ),
-            ],
+          FoldAwareColumns(
+            spacing: AppSpacing.lg,
+            left: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: spaced([
+                themeModeSection,
+                colorOptionsSection,
+                if (!useDynamicColor) themeStyleSection,
+                appFontCard,
+                ?desktopFontCard,
+                motionSection,
+              ]),
+            ),
+            right: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: spaced([
+                navCard,
+                shadowSection,
+                iconSection,
+                ?refreshRateCard,
+              ]),
+            ),
           ),
         ],
       );
@@ -779,7 +773,10 @@ class _AppearancePageState extends State<AppearancePage>
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appearanceTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.appearanceTitle),
+      ),
       body: body,
     );
   }

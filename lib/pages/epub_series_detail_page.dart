@@ -19,9 +19,11 @@ import '../theme/app_typography.dart';
 import '../utils/app_logger.dart';
 import '../utils/novel_bookmark_store.dart';
 import '../utils/novel_chapter_display.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/toast.dart';
 import '../widgets/book_brief.dart';
 import '../widgets/comic_info_chips.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/epub_cover.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/local_novel_detail_layout.dart';
@@ -329,13 +331,19 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
     if (_lookupBookId == null) return _missingBook(l10n);
     if (state.isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.epubLibraryTitle)),
+        appBar: AppBar(
+          automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+          title: Text(l10n.epubLibraryTitle),
+        ),
         body: const Center(child: ExpressiveLoadingIndicator()),
       );
     }
     if (state.error case final error?) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.epubLibraryTitle)),
+        appBar: AppBar(
+          automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+          title: Text(l10n.epubLibraryTitle),
+        ),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -353,7 +361,10 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
   }
 
   Widget _missingBook(AppLocalizations l10n) => Scaffold(
-    appBar: AppBar(title: Text(l10n.epubLibraryTitle)),
+    appBar: AppBar(
+      automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+      title: Text(l10n.epubLibraryTitle),
+    ),
     body: SafeArea(
       child: NovelEmptyView(
         message: l10n.epubErrorNotFound,
@@ -559,14 +570,15 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
       },
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
           title: Text(
             _manageVolumes
                 ? l10n.selectedCount(selectedBooks.length, l10n.novelVolumeUnit)
-                : group.title,
+                : context.novelText(group.title),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          actions: [
+          actions: DuoPageFrame.actions(context, [
             if (!_manageVolumes) ...[
               _EpubBookmarkButton(books: books, enabled: !_busy),
               IconButton(
@@ -630,7 +642,7 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
                 icon: const Icon(Icons.close),
               ),
             ],
-          ],
+          ]),
         ),
         body: SafeArea(
           top: false,
@@ -722,7 +734,7 @@ class _EpubSeriesDetailState extends ConsumerState<EpubSeriesDetailPage> {
                   final book = booksById[item.id]!;
                   return ChapterCard(
                     key: ValueKey(book.id),
-                    name: item.name,
+                    name: context.novelText(item.name),
                     subtitle: item.subtitle,
                     isSelected: item.isSelected,
                     isLastRead: resumeBook?.id == book.id,

@@ -8,10 +8,19 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
         NovelTtsBar.reservedHeightFor(context);
   }
 
+  /// 正文避让：书本姿态下正文只排在折痕左侧，文字不压折痕。
+  EdgeInsets _readingPadding() {
+    final base = _systemPadding ?? EdgeInsets.zero;
+    final fold = DuoDisplayScope.of(context).verticalFold;
+    return fold == null
+        ? base
+        : base.copyWith(right: MediaQuery.sizeOf(context).width - fold.left);
+  }
+
   /// 翻页模式正文内边距：在系统安全区基础上避开状态组件与听书状态栏。
   /// 不随工具栏显隐变化，避免呼出/收起工具栏时触发重分页。
   EdgeInsets _pagedContentPadding() {
-    final base = _systemPadding ?? EdgeInsets.zero;
+    final base = _readingPadding();
     final statusEnabled = _statusSettings.statusOverlay;
     final statusTop =
         statusEnabled && _statusSettings.statusOverlayPosition < 3;
@@ -114,8 +123,50 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
 
   Widget _buildHeader() {
     final l10n = AppLocalizations.of(context)!;
-    final bookName = _content?.detail.book.name ?? _fallbackName;
+    final bookName = context.novelText(
+      _content?.detail.book.name ?? _fallbackName,
+    );
     final isBookmarked = _bookmarksLoaded && _isBookmarked;
+    final back = IconButton(
+      key: const ValueKey('novel-reader-back'),
+      tooltip: l10n.novelReaderBack,
+      color: ReaderChrome.onSurface,
+      onPressed: _back,
+      icon: const Icon(Icons.arrow_back),
+    );
+    final actions = [
+      if (_linkOrigin != null && _toolbarVisible)
+        IconButton(
+          key: const ValueKey('epub-return-to-text'),
+          tooltip: l10n.epubReturnToText,
+          color: ReaderChrome.onSurface,
+          onPressed: _returnToLinkOrigin,
+          icon: const Icon(Icons.reply_outlined),
+        ),
+      if (_hasCurrentVolumeIllustrations)
+        IconButton(
+          key: const ValueKey('novel-reader-illustrations'),
+          tooltip: l10n.novelReaderIllustration,
+          color: ReaderChrome.onSurface,
+          onPressed: _loading ? null : _openIllustrations,
+          icon: const Icon(Icons.collections_outlined),
+        ),
+      IconButton(
+        key: const ValueKey('novel-reader-bookmark'),
+        tooltip: isBookmarked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
+        // 与漫画阅读器一致，书签高亮不随正文配色改变。
+        color: isBookmarked ? Colors.amberAccent : ReaderChrome.onSurface,
+        onPressed: _loading || _bookmarking || _location == null
+            ? null
+            : _toggleBookmark,
+        icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
+      ),
+    ];
+    final side = DuoPageFrame.immersiveActions(
+      context,
+      visible: _toolbarVisible && !_settingsDragPreview,
+      children: [back, ...actions],
+    );
     return ColoredBox(
       color: ReaderChrome.surface,
       // 工具栏位于全屏 Stack 顶层（覆盖到状态栏底下），内部避开系统栏。
@@ -125,13 +176,8 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
           height: kToolbarHeight,
           child: Row(
             children: [
-              IconButton(
-                key: const ValueKey('novel-reader-back'),
-                tooltip: l10n.novelReaderBack,
-                color: ReaderChrome.onSurface,
-                onPressed: _back,
-                icon: const Icon(Icons.arrow_back),
-              ),
+              ?side,
+              if (side == null) back else const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   bookName.isEmpty ? l10n.novelReaderTitle : bookName,
@@ -142,36 +188,7 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
                   ),
                 ),
               ),
-              if (_linkOrigin != null && _toolbarVisible)
-                IconButton(
-                  key: const ValueKey('epub-return-to-text'),
-                  tooltip: l10n.epubReturnToText,
-                  color: ReaderChrome.onSurface,
-                  onPressed: _returnToLinkOrigin,
-                  icon: const Icon(Icons.reply_outlined),
-                ),
-              if (_hasCurrentVolumeIllustrations)
-                IconButton(
-                  key: const ValueKey('novel-reader-illustrations'),
-                  tooltip: l10n.novelReaderIllustration,
-                  color: ReaderChrome.onSurface,
-                  onPressed: _loading ? null : _openIllustrations,
-                  icon: const Icon(Icons.collections_outlined),
-                ),
-              IconButton(
-                key: const ValueKey('novel-reader-bookmark'),
-                tooltip: isBookmarked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
-                // 与漫画阅读器一致，书签高亮不随正文配色改变。
-                color: isBookmarked
-                    ? Colors.amberAccent
-                    : ReaderChrome.onSurface,
-                onPressed: _loading || _bookmarking || _location == null
-                    ? null
-                    : _toggleBookmark,
-                icon: Icon(
-                  isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                ),
-              ),
+              if (side == null) ...actions,
             ],
           ),
         ),
@@ -229,7 +246,12 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
       return NovelReaderOriginalEpub(
         key: ValueKey((request, jump)),
         entry: entry,
-        load: () => source.loadOriginalDocument(path, layout, entry),
+        load: () async {
+          final page = await source.loadOriginalDocument(path, layout, entry);
+          return _settings.convertToTraditional
+              ? page.withHtml(await NovelTraditional.convertHtml(page.html))
+              : page;
+        },
         layout: layout,
         target: _target,
         document: document,
@@ -329,7 +351,7 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
       chapterStart: chapterStart,
       settings: _settings,
       fontFamily: _contentFontFamily,
-      contentPadding: _systemPadding ?? EdgeInsets.zero,
+      contentPadding: _readingPadding(),
       palette: palette,
       target: _target,
       jumpRevision: _jumpRevision,
@@ -393,7 +415,8 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
     final document = _document;
     final item = _location?.itemIndex ?? 0;
     if (document == null || document.itemCount == 0) {
-      return _accessDetail?.volume.name ?? l10n.novelReaderTitle;
+      final volume = _accessDetail?.volume.name;
+      return volume == null ? l10n.novelReaderTitle : context.novelText(volume);
     }
     final paragraph = document.paragraphAt(item);
     final detail = _currentVolumeDetail;
@@ -403,7 +426,7 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
         entryIndex: paragraph.entry.entryIndex,
         paragraphIndex: paragraph.paragraphIndex,
       );
-      return chapter.isEmpty ? detail.volume.name : chapter;
+      return context.novelText(chapter.isEmpty ? detail.volume.name : chapter);
     }
     return paragraph.entry.name.isEmpty
         ? l10n.novelReaderUnnamedChapter(document.entrySlotFor(item) + 1)
@@ -463,160 +486,162 @@ extension _NovelReaderViewPart on _NovelReaderPageState {
         top: false,
         child: IconTheme(
           data: const IconThemeData(color: ReaderChrome.onSurface),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Row(
-                    children: [
-                      if (_offline)
-                        const Padding(
-                          padding: EdgeInsets.only(right: AppSpacing.xs),
-                          child: Icon(Icons.offline_pin_outlined, size: 16),
+          child: FoldAwareBar(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        if (_offline)
+                          const Padding(
+                            padding: EdgeInsets.only(right: AppSpacing.xs),
+                            child: Icon(Icons.offline_pin_outlined, size: 16),
+                          ),
+                        Expanded(
+                          child: Text(
+                            _chapterName(l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: ReaderChrome.onSurfaceMuted),
+                          ),
                         ),
-                      Expanded(
-                        child: Text(
-                          _chapterName(l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        Text(
+                          progressLabel,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: ReaderChrome.onSurfaceMuted),
                         ),
+                      ],
+                    ),
+                  ),
+                  SliderTheme(
+                    // 与漫画阅读器底栏进度条同一套配色/粗细/滑块；唯一差别是
+                    // 小说的「刻度」不是等距分页，而是按章节段落偏移定位的圆点。
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 7,
                       ),
-                      Text(
-                        progressLabel,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: ReaderChrome.onSurfaceMuted,
+                      trackShape: NovelChapterSliderTrackShape(
+                        chapterStarts: document == null
+                            ? const []
+                            : document.chapterStartsFor(
+                                (_location?.itemIndex ?? 0).clamp(
+                                  0,
+                                  math.max(0, total - 1),
+                                ),
+                              ),
+                        activeColor: primary,
+                        inactiveColor: ReaderChrome.trackInactive,
+                      ),
+                      activeTrackColor: primary,
+                      inactiveTrackColor: ReaderChrome.trackInactive,
+                      thumbColor: primary,
+                      overlayColor: primary.withValues(alpha: 0.2),
+                    ),
+                    child: Slider(
+                      key: const ValueKey('novel-reader-progress'),
+                      value: value.clamp(0, count > 1 ? count - 1.0 : 1.0),
+                      max: count > 1 ? count - 1.0 : 1,
+                      label: progressLabel,
+                      onChanged: count > 1 && !_loading
+                          ? _onSliderValueChanged
+                          : null,
+                      onChangeEnd: count > 1 && !_loading
+                          ? (value) => _jumpToLocalItem(value.round())
+                          : null,
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      if (original != null)
+                        stepButton(rtl ? 1 : -1)
+                      else
+                        IconButton(
+                          key: const ValueKey('novel-reader-previous'),
+                          tooltip: l10n.novelReaderPrevious,
+                          onPressed: _canStepVolume(-1)
+                              ? () => _stepVolume(-1)
+                              : null,
+                          // 与漫画阅读器底栏一致：颜色显式指定，禁用态仍可见。
+                          icon: Icon(
+                            Icons.skip_previous,
+                            color: _canStepVolume(-1)
+                                ? ReaderChrome.onSurface
+                                : ReaderChrome.onSurfaceFaint,
+                          ),
                         ),
+                      IconButton(
+                        key: const ValueKey('novel-reader-contents'),
+                        tooltip: l10n.novelReaderContents,
+                        onPressed:
+                            _source is EpubNovelReaderSource &&
+                                _document == null
+                            ? null
+                            : _showContents,
+                        icon: const Icon(Icons.format_list_bulleted),
                       ),
+                      IconButton(
+                        key: const ValueKey('novel-reader-tts'),
+                        tooltip: l10n.novelTtsTitle,
+                        color: _ttsActive
+                            ? ReaderChrome.accentOnSurface(
+                                Theme.of(context).colorScheme,
+                              )
+                            : ReaderChrome.onSurface,
+                        onPressed: _loading
+                            ? null
+                            : () => unawaited(_toggleTts()),
+                        icon: const Icon(Icons.headphones_outlined),
+                      ),
+                      IconButton(
+                        key: const ValueKey('novel-reader-focus-mode'),
+                        tooltip: l10n.novelReaderFocusMode,
+                        color: _settings.focusModeEnabled
+                            ? ReaderChrome.accentOnSurface(
+                                Theme.of(context).colorScheme,
+                              )
+                            : ReaderChrome.onSurface,
+                        onPressed: _loading
+                            ? null
+                            : () => _changeSettings(
+                                _settings.copyWith(
+                                  focusModeEnabled: !_settings.focusModeEnabled,
+                                ),
+                              ),
+                        icon: const Icon(Icons.center_focus_strong),
+                      ),
+                      IconButton(
+                        key: const ValueKey('novel-reader-settings'),
+                        tooltip: l10n.novelReaderSettings,
+                        onPressed: _loading ? null : _showSettings,
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                      if (original != null)
+                        stepButton(rtl ? -1 : 1)
+                      else
+                        IconButton(
+                          key: const ValueKey('novel-reader-next'),
+                          tooltip: l10n.novelReaderNext,
+                          onPressed: _canStepVolume(1)
+                              ? () => _stepVolume(1)
+                              : null,
+                          icon: Icon(
+                            Icons.skip_next,
+                            color: _canStepVolume(1)
+                                ? ReaderChrome.onSurface
+                                : ReaderChrome.onSurfaceFaint,
+                          ),
+                        ),
                     ],
                   ),
-                ),
-                SliderTheme(
-                  // 与漫画阅读器底栏进度条同一套配色/粗细/滑块；唯一差别是
-                  // 小说的「刻度」不是等距分页，而是按章节段落偏移定位的圆点。
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 7,
-                    ),
-                    trackShape: NovelChapterSliderTrackShape(
-                      chapterStarts: document == null
-                          ? const []
-                          : document.chapterStartsFor(
-                              (_location?.itemIndex ?? 0).clamp(
-                                0,
-                                math.max(0, total - 1),
-                              ),
-                            ),
-                      activeColor: primary,
-                      inactiveColor: ReaderChrome.trackInactive,
-                    ),
-                    activeTrackColor: primary,
-                    inactiveTrackColor: ReaderChrome.trackInactive,
-                    thumbColor: primary,
-                    overlayColor: primary.withValues(alpha: 0.2),
-                  ),
-                  child: Slider(
-                    key: const ValueKey('novel-reader-progress'),
-                    value: value.clamp(0, count > 1 ? count - 1.0 : 1.0),
-                    max: count > 1 ? count - 1.0 : 1,
-                    label: progressLabel,
-                    onChanged: count > 1 && !_loading
-                        ? _onSliderValueChanged
-                        : null,
-                    onChangeEnd: count > 1 && !_loading
-                        ? (value) => _jumpToLocalItem(value.round())
-                        : null,
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    if (original != null)
-                      stepButton(rtl ? 1 : -1)
-                    else
-                      IconButton(
-                        key: const ValueKey('novel-reader-previous'),
-                        tooltip: l10n.novelReaderPrevious,
-                        onPressed: _canStepVolume(-1)
-                            ? () => _stepVolume(-1)
-                            : null,
-                        // 与漫画阅读器底栏一致：颜色显式指定，禁用态仍可见。
-                        icon: Icon(
-                          Icons.skip_previous,
-                          color: _canStepVolume(-1)
-                              ? ReaderChrome.onSurface
-                              : ReaderChrome.onSurfaceFaint,
-                        ),
-                      ),
-                    IconButton(
-                      key: const ValueKey('novel-reader-contents'),
-                      tooltip: l10n.novelReaderContents,
-                      onPressed:
-                          _source is EpubNovelReaderSource && _document == null
-                          ? null
-                          : _showContents,
-                      icon: const Icon(Icons.format_list_bulleted),
-                    ),
-                    IconButton(
-                      key: const ValueKey('novel-reader-tts'),
-                      tooltip: l10n.novelTtsTitle,
-                      color: _ttsActive
-                          ? ReaderChrome.accentOnSurface(
-                              Theme.of(context).colorScheme,
-                            )
-                          : ReaderChrome.onSurface,
-                      onPressed: _loading
-                          ? null
-                          : () => unawaited(_toggleTts()),
-                      icon: const Icon(Icons.headphones_outlined),
-                    ),
-                    IconButton(
-                      key: const ValueKey('novel-reader-focus-mode'),
-                      tooltip: l10n.novelReaderFocusMode,
-                      color: _settings.focusModeEnabled
-                          ? ReaderChrome.accentOnSurface(
-                              Theme.of(context).colorScheme,
-                            )
-                          : ReaderChrome.onSurface,
-                      onPressed: _loading
-                          ? null
-                          : () => _changeSettings(
-                              _settings.copyWith(
-                                focusModeEnabled: !_settings.focusModeEnabled,
-                              ),
-                            ),
-                      icon: const Icon(Icons.center_focus_strong),
-                    ),
-                    IconButton(
-                      key: const ValueKey('novel-reader-settings'),
-                      tooltip: l10n.novelReaderSettings,
-                      onPressed: _loading ? null : _showSettings,
-                      icon: const Icon(Icons.settings_outlined),
-                    ),
-                    if (original != null)
-                      stepButton(rtl ? -1 : 1)
-                    else
-                      IconButton(
-                        key: const ValueKey('novel-reader-next'),
-                        tooltip: l10n.novelReaderNext,
-                        onPressed: _canStepVolume(1)
-                            ? () => _stepVolume(1)
-                            : null,
-                        icon: Icon(
-                          Icons.skip_next,
-                          color: _canStepVolume(1)
-                              ? ReaderChrome.onSurface
-                              : ReaderChrome.onSurfaceFaint,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

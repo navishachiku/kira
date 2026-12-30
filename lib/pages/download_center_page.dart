@@ -8,18 +8,20 @@ import '../models/user_manager.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_status_colors.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/download_manager.dart';
 import '../utils/novel_download_manager.dart';
 import '../utils/toast.dart';
 import '../widgets/download_settings_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import 'local_comics_page.dart';
 import 'local_novels_page.dart';
 
-part 'download_center_page_parts/queue_view.dart';
 part 'download_center_page_parts/queue_cards.dart';
+part 'download_center_page_parts/queue_view.dart';
 
 class DownloadCenterPage extends StatefulWidget {
   /// 0：漫画；1：轻小说；2：下载队列。
@@ -109,6 +111,7 @@ class _DownloadCenterPageState extends State<DownloadCenterPage>
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(l10n.downloadCenterTitle),
         bottom: TabBar(
           controller: controller,
@@ -185,15 +188,17 @@ class _DownloadCenterPageState extends State<DownloadCenterPage>
 
   /// 统一打开同一个下载设置面板（同时包含漫画与轻小说配置）。
   Widget _settingsFab(String heroTag) {
-    return FloatingActionButton(
-      heroTag: heroTag,
-      tooltip: AppLocalizations.of(context)!.downloadSettingsTitle,
-      onPressed: () => showDownloadSettingsSheet(
-        context,
-        downloads: _comicDownloads,
-        novelDownloads: _novelDownloads,
+    return DuoSideFloating(
+      child: FloatingActionButton(
+        heroTag: heroTag,
+        tooltip: AppLocalizations.of(context)!.downloadSettingsTitle,
+        onPressed: () => showDownloadSettingsSheet(
+          context,
+          downloads: _comicDownloads,
+          novelDownloads: _novelDownloads,
+        ),
+        child: const Icon(Icons.settings_outlined),
       ),
-      child: const Icon(Icons.settings_outlined),
     );
   }
 

@@ -6,6 +6,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/duo_display_scope.dart';
 
 class ComicDetailReadingActions extends StatelessWidget {
   const ComicDetailReadingActions({
@@ -41,7 +42,7 @@ class ComicDetailReadingActions extends StatelessWidget {
   }) {
     // FloatingActionButton.extended 内部通过 _ChildOverflowBox 解除子组件宽度约束，
     // 这里按实际分配到的最大宽度限制文本，避免长章节名把图标与文字挤出按钮边界。
-    return LayoutBuilder(
+    final extended = LayoutBuilder(
       builder: (context, constraints) {
         final labelMaxWidth = constraints.hasBoundedWidth
             ? (constraints.maxWidth -
@@ -73,21 +74,38 @@ class ComicDetailReadingActions extends StatelessWidget {
         );
       },
     );
+    return DuoFloatingLabel(
+      extended: extended,
+      icon: Icon(icon),
+      label: label,
+      heroTag: heroTag,
+      onPressed: onPressed,
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DuoSideFloating(child: Builder(builder: _buildActions));
+
+  Widget _buildActions(BuildContext context) {
+    final inSide = DuoSideFloating.isInSide(context);
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final labelStyle = AppTypography.fabLabel(theme.textTheme);
 
     final hasReading = onNext != null || onContinue != null;
+    // 侧栏高度紧张时「回到顶部」改放工具栏，见 ComicDetailPage 的 AppBar。
+    final showBackToTop =
+        onBackToTop != null &&
+        (!hasReading || !(inSide && DuoSideFloating.isCompact(context)));
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: inSide
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.end,
       children: [
-        if (onBackToTop != null)
+        if (showBackToTop)
           Tooltip(
             message: l10n.backToTop,
             child: SizedBox.square(
@@ -111,10 +129,10 @@ class ComicDetailReadingActions extends StatelessWidget {
               ),
             ),
           ),
-        if (onBackToTop != null && hasReading)
-          const SizedBox(height: AppSpacing.sm),
+        if (showBackToTop && hasReading) const SizedBox(height: AppSpacing.sm),
         if (hasReading)
-          Row(
+          Flex(
+            direction: inSide ? Axis.vertical : Axis.horizontal,
             mainAxisSize: MainAxisSize.min,
             children: [
               if (onNext != null)
@@ -131,7 +149,7 @@ class ComicDetailReadingActions extends StatelessWidget {
                   ),
                 ),
               if (onNext != null && onContinue != null)
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox.square(dimension: AppSpacing.md),
               if (onContinue != null)
                 Flexible(
                   child: _buildExtendedAction(

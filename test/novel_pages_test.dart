@@ -1207,9 +1207,9 @@ void main() {
     h.api.query = () async => throw const NovelApiException('offline');
     await h.pump(tester, const NovelDetailPage(pathWord: 'book'));
     await tester.pumpAndSettle();
-    // 与漫画详情页同一套文案：只有「收藏 / 已收藏」两态，
-    // 状态未知既不能说已收藏，也不该暴露第三方文案。
-    expect(find.text('已收藏'), findsNothing);
+    // 与漫画详情页同一颗按钮：文字固定，实心爱心才表示已收藏，
+    // 状态未知既不能显示成已收藏，也不该暴露第三方文案。
+    expect(find.byIcon(Icons.favorite), findsNothing);
     expect(find.text('收藏'), findsOneWidget);
 
     // 状态未知时点击只重试查询，不发收藏请求。
@@ -1220,13 +1220,14 @@ void main() {
     h.api.query = () async => const NovelQuery(isLoggedIn: true, collect: 9876);
     await tester.tap(find.text('收藏'));
     await tester.pumpAndSettle();
-    expect(find.text('已收藏'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
     expect(h.api.collections, isEmpty);
 
     // 状态已知后才真正发取消收藏请求。
-    await tester.tap(find.text('已收藏'));
+    await tester.tap(find.byIcon(Icons.favorite));
     await tester.pumpAndSettle();
     expect(h.api.collections, [('book-uuid', false)]);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
     expect(find.text('收藏'), findsOneWidget);
   });
 

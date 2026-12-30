@@ -977,13 +977,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get networkCopyLoginHost => '拷贝网页';
+  String get networkCopyLoginHost => '拷贝链接';
 
   @override
-  String get networkCopyApiHost => '拷贝节点';
+  String get networkCopyApiHost => '拷贝 API 链接';
 
   @override
-  String get networkHotWebHost => '热辣网页';
+  String get networkHotWebHost => '热辣链接';
 
   @override
   String get networkSystemProxyNotDetected => '系统代理：未检测到';
@@ -2434,7 +2434,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerVolumeKeyPageTurnDesc => '音量+上一页，音量-下一页';
 
   @override
+  String get readerRealisticPageTurn => '仿真翻页';
+
+  @override
   String get readerInstantPageTurn => '无动画翻页';
+
+  @override
+  String get readerAdaptivePage => '自适应';
+
+  @override
+  String get readerAdaptivePageDesc => '根据屏幕状态自动切换单页或双页';
+
+  @override
+  String get readerPostureInner => '内屏';
+
+  @override
+  String get readerPostureOuter => '外屏';
+
+  @override
+  String get readerPosturePortrait => '直立';
+
+  @override
+  String get readerPostureLandscape => '横放';
+
+  @override
+  String get readerPostureTallWindow => '竖向窗口';
+
+  @override
+  String get readerPostureWideWindow => '横向窗口';
+
+  @override
+  String get readerPostureCurrent => '当前';
+
+  @override
+  String get readerPostureSinglePage => '单页';
+
+  @override
+  String get readerPostureDoublePage => '双页';
+
+  @override
+  String get readerPostureFixedHint => '半折成书本时固定双页，左右分屏时固定单页';
 
   @override
   String get readerDoublePage => '双页模式';
@@ -2879,6 +2918,75 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String relativeTimeYearsAgo(int years) {
     return '$years年前';
+  }
+
+  @override
+  String get timelineTitle => '更新时间线';
+
+  @override
+  String timelineChapterRange(String first, String last, int count) {
+    return '$first – $last，共 $count 话';
+  }
+
+  @override
+  String timelineDateRange(String start, String end, int days) {
+    return '$start – $end，历经 $days 天';
+  }
+
+  @override
+  String get timelineUnnamed => '未命名章节';
+
+  @override
+  String timelineChapters(int count) {
+    return '$count 话';
+  }
+
+  @override
+  String timelineSinceLatest(int days) {
+    return '已 $days 天未更新';
+  }
+
+  @override
+  String timelineInterval(int days) {
+    return '间隔 $days 天';
+  }
+
+  @override
+  String get timelineUnavailable => '日期暂不可用';
+
+  @override
+  String get timelineNoDates => '当前来源未提供可用日期';
+
+  @override
+  String get timelineUnknown => '日期未知';
+
+  @override
+  String get timelinePageAverage => '本页平均';
+
+  @override
+  String timelineDaysPerChapter(String days) {
+    return '$days 天/话';
+  }
+
+  @override
+  String get timelineIntervalAxis => '更新间隔（天）';
+
+  @override
+  String get timelineUntilNow => '至今';
+
+  @override
+  String timelineExpected(String date, int days) {
+    return '预计下次更新 $date（还有 $days 天）';
+  }
+
+  @override
+  String timelineExpectedToday(String date) {
+    return '预计今天更新（$date）';
+  }
+
+  @override
+  String timelineOverdue(String date, int days) {
+    return '原预计 $date 更新，已过 $days 天';
   }
 
   @override
@@ -4556,6 +4664,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelReaderSettings => '阅读设置';
 
   @override
+  String get novelReaderHorizontalText => '横排';
+
+  @override
+  String get novelReaderVerticalText => '竖排';
+
+  @override
+  String get novelReaderPageDirection => '翻页方向';
+
+  @override
+  String get novelReaderPageDirectionAuto => '跟随排版';
+
+  @override
   String get novelReaderRealisticPageTurn => '仿真翻页';
 
   @override
@@ -4693,6 +4813,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get novelReaderKeepScreenOn => '阅读时屏幕常亮';
+
+  @override
+  String get novelReaderConvertTraditional => '简体转繁体';
+
+  @override
+  String get novelReaderConvertTraditionalDesc =>
+      '正文、书名与章节名以繁体显示；繁体原文不变，进度与书签不受影响';
 
   @override
   String get novelReaderIgnoreBlankParagraphs => '隐藏空白段落';
@@ -5272,7 +5399,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get openDownloadFolder => '開啟下載位置';
 
   @override
-  String get batchManage => '批量管理';
+  String get batchManage => '批次管理';
 
   @override
   String get comicLabel => '漫畫';
@@ -5898,13 +6025,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get networkCopyLoginHost => '拷貝網頁';
+  String get networkCopyLoginHost => '拷貝連結';
 
   @override
-  String get networkCopyApiHost => '拷貝節點';
+  String get networkCopyApiHost => '拷貝 API 連結';
 
   @override
-  String get networkHotWebHost => '熱辣網頁';
+  String get networkHotWebHost => '熱辣連結';
 
   @override
   String get networkSystemProxyNotDetected => '系統代理：未檢測到';
@@ -6233,7 +6360,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiConfigSend => '傳送';
 
   @override
-  String get aiConfigReadyEmptyHint => '設定 AI 後可以在章節評論中用於總結評論和屏蔽劇透';
+  String get aiConfigReadyEmptyHint => '設定 AI 後可以在章節評論中用於總結評論和隱藏劇透';
 
   @override
   String get aiConfigSetupEmptyHint => '先在右上角設定介面';
@@ -6474,7 +6601,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get statsClearConfirmContent => '將刪除全部閱讀統計資料，此操作不可復原。';
 
   @override
-  String get statsSettings => '閱讀統計設置';
+  String get statsSettings => '閱讀統計設定';
 
   @override
   String get bookmarkAdd => '新增書籤';
@@ -7355,7 +7482,46 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get readerVolumeKeyPageTurnDesc => '音量+上一頁，音量-下一頁';
 
   @override
+  String get readerRealisticPageTurn => '擬真翻頁';
+
+  @override
   String get readerInstantPageTurn => '無動畫翻頁';
+
+  @override
+  String get readerAdaptivePage => '自適應';
+
+  @override
+  String get readerAdaptivePageDesc => '依螢幕狀態自動切換單頁或雙頁';
+
+  @override
+  String get readerPostureInner => '內屏';
+
+  @override
+  String get readerPostureOuter => '外屏';
+
+  @override
+  String get readerPosturePortrait => '直立';
+
+  @override
+  String get readerPostureLandscape => '側躺';
+
+  @override
+  String get readerPostureTallWindow => '直向視窗';
+
+  @override
+  String get readerPostureWideWindow => '橫向視窗';
+
+  @override
+  String get readerPostureCurrent => '目前';
+
+  @override
+  String get readerPostureSinglePage => '單頁';
+
+  @override
+  String get readerPostureDoublePage => '雙頁';
+
+  @override
+  String get readerPostureFixedHint => '半折成書本時固定雙頁，左右分屏時固定單頁';
 
   @override
   String get readerDoublePage => '雙頁模式';
@@ -7714,7 +7880,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appLogClearTitle => '清空錯誤日誌';
 
   @override
-  String get appLogClearContent => '確定要刪除本地保存的錯誤日誌嗎？';
+  String get appLogClearContent => '確定要刪除儲存在本機的錯誤日誌嗎？';
 
   @override
   String get appLogCleared => '錯誤日誌已清空';
@@ -7737,7 +7903,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appLogLevel => '日誌級別';
 
   @override
-  String get appLogLevelDebug => '調試';
+  String get appLogLevelDebug => '偵錯';
 
   @override
   String get appLogLevelInfo => '資訊';
@@ -7800,6 +7966,75 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String relativeTimeYearsAgo(int years) {
     return '$years年前';
+  }
+
+  @override
+  String get timelineTitle => '更新時間軸';
+
+  @override
+  String timelineChapterRange(String first, String last, int count) {
+    return '$first – $last，共 $count 話';
+  }
+
+  @override
+  String timelineDateRange(String start, String end, int days) {
+    return '$start – $end，歷經 $days 天';
+  }
+
+  @override
+  String get timelineUnnamed => '未命名章節';
+
+  @override
+  String timelineChapters(int count) {
+    return '$count 話';
+  }
+
+  @override
+  String timelineSinceLatest(int days) {
+    return '已 $days 天未更新';
+  }
+
+  @override
+  String timelineInterval(int days) {
+    return '間隔 $days 天';
+  }
+
+  @override
+  String get timelineUnavailable => '日期暫不可用';
+
+  @override
+  String get timelineNoDates => '目前來源未提供可用日期';
+
+  @override
+  String get timelineUnknown => '日期未知';
+
+  @override
+  String get timelinePageAverage => '本頁平均';
+
+  @override
+  String timelineDaysPerChapter(String days) {
+    return '$days 天/話';
+  }
+
+  @override
+  String get timelineIntervalAxis => '更新間隔（天）';
+
+  @override
+  String get timelineUntilNow => '至今';
+
+  @override
+  String timelineExpected(String date, int days) {
+    return '預計下次更新 $date（還有 $days 天）';
+  }
+
+  @override
+  String timelineExpectedToday(String date) {
+    return '預計今天更新（$date）';
+  }
+
+  @override
+  String timelineOverdue(String date, int days) {
+    return '原預計 $date 更新，已過 $days 天';
   }
 
   @override
@@ -8086,7 +8321,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get commentSettingsAiSummaryDisabled => '未啟用';
 
   @override
-  String get commentSettingsConfigureAiFirst => '請先在「我的 → AI配置」中配置 API 密鑰';
+  String get commentSettingsConfigureAiFirst => '請先在「我的 → AI配置」中配置 API 金鑰';
 
   @override
   String get commentSettingsCollapseAiComment => '折疊 AI 評論';
@@ -8133,31 +8368,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get commentSettingsBlacklistSection => '黑名單';
 
   @override
-  String get commentSettingsBlacklistDesc => '長按評論可選擇「屏蔽用戶」，被屏蔽的評論將不再顯示。';
+  String get commentSettingsBlacklistDesc => '長按評論可選擇「封鎖使用者」，被封鎖的評論將不再顯示。';
 
   @override
   String get commentSettingsClearBlacklist => '清空黑名單';
 
   @override
-  String get commentSettingsAnonymousUser => '匿名用戶';
+  String get commentSettingsAnonymousUser => '匿名使用者';
 
   @override
   String get commentSettingsRemoveFromBlacklist => '移出黑名單';
 
   @override
-  String get commentSettingsBlockwordsSection => '屏蔽詞';
+  String get commentSettingsBlockwordsSection => '封鎖詞';
 
   @override
-  String get commentSettingsBlockwordsDesc => '包含屏蔽詞的評論將被自動過濾，大小寫不敏感。';
+  String get commentSettingsBlockwordsDesc => '包含封鎖詞的評論將被自動過濾，大小寫不敏感。';
 
   @override
-  String get commentSettingsBlockwordsHint => '輸入屏蔽詞';
+  String get commentSettingsBlockwordsHint => '輸入封鎖詞';
 
   @override
-  String get commentSettingsClearBlockwords => '清空屏蔽詞';
+  String get commentSettingsClearBlockwords => '清空封鎖詞';
 
   @override
-  String get commentSettingsBlockGroupSpam => '屏蔽群號廣告';
+  String get commentSettingsBlockGroupSpam => '封鎖群號廣告';
 
   @override
   String get commentSettingsBlockGroupSpamDesc => '同時包含「群」和 8~12 位數字的評論將被自動過濾';
@@ -8872,7 +9107,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupWebDavConflict => '無法儲存至此資料夾，原有備份未被覆蓋。';
 
   @override
-  String get backupPreviewContents => '內容占比（壓縮前）';
+  String get backupPreviewContents => '內容佔比（壓縮前）';
 
   @override
   String get backupEmptyCategory => '沒有內容，還原後將清空';
@@ -9478,7 +9713,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get novelReaderSettings => '閱讀設定';
 
   @override
-  String get novelReaderRealisticPageTurn => '仿真翻頁';
+  String get novelReaderHorizontalText => '橫排';
+
+  @override
+  String get novelReaderVerticalText => '直排';
+
+  @override
+  String get novelReaderPageDirection => '翻頁方向';
+
+  @override
+  String get novelReaderPageDirectionAuto => '跟隨排版';
+
+  @override
+  String get novelReaderRealisticPageTurn => '擬真翻頁';
 
   @override
   String get novelReaderTypography => '排版';
@@ -9615,6 +9862,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get novelReaderKeepScreenOn => '閱讀時螢幕常亮';
+
+  @override
+  String get novelReaderConvertTraditional => '簡體轉繁體';
+
+  @override
+  String get novelReaderConvertTraditionalDesc =>
+      '內文、書名與章節名以繁體顯示；繁體原文不變，進度與書籤不受影響';
 
   @override
   String get novelReaderIgnoreBlankParagraphs => '隱藏空白段落';

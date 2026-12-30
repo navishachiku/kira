@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/novel_reader_settings.dart';
 import '../../pages/novel_reader/novel_reader_document.dart';
+import '../app_locale.dart';
 import '../app_logger.dart';
+import '../novel_traditional.dart';
 import 'edge_tts_client.dart';
 import 'novel_tts_audio_player.dart';
 import 'novel_tts_media_bridge.dart';
@@ -1476,9 +1478,21 @@ class NovelTtsController extends ChangeNotifier {
     if (!isActive) return;
     final item = _cursor?.itemIndex ?? 0;
     final subtitle = chapterTitleResolver?.call(item) ?? '';
+    final l10n = AppLocale.l10n;
+    final fallbackTitle = '${l10n.novelTitle}${l10n.novelTtsTitle}';
     unawaited(
       _mediaBridge.update(
-        title: _bookTitle.isEmpty ? '轻小说听书' : _bookTitle,
+        title: _bookTitle.isEmpty
+            ? fallbackTitle
+            : NovelTraditional.instance.text(_bookTitle),
+        labels: {
+          'channel': fallbackTitle,
+          'previous': l10n.novelTtsPrevious,
+          'play': l10n.novelTtsPlay,
+          'pause': l10n.novelTtsPause,
+          'next': l10n.novelTtsNext,
+          'close': l10n.novelTtsClose,
+        },
         subtitle: subtitle,
         playing:
             _status == NovelTtsStatus.playing ||

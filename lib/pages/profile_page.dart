@@ -18,12 +18,14 @@ import '../utils/app_logger.dart';
 import '../utils/app_update.dart';
 import '../utils/novel_chapter_display.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/reading_history.dart';
 import '../utils/remote_notice_service.dart';
 import '../utils/screen_layout.dart';
 
 import '../widgets/account_avatar.dart';
 import '../widgets/branch_bottom_slack.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/setting_tile_group.dart';
 import '../widgets/settings_search_bar.dart';
 part 'profile/profile_cards.dart';
@@ -153,11 +155,13 @@ class _ProfilePageState extends State<ProfilePage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(hp, 0, hp, AppSpacing.md),
-              child: SettingsSearchEntryBar(
-                onTap: () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  context.pushNamed(AppRoutes.settingsSearch);
-                },
+              child: FoldAwareBar(
+                child: SettingsSearchEntryBar(
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    context.pushNamed(AppRoutes.settingsSearch);
+                  },
+                ),
               ),
             ),
           ),
@@ -167,21 +171,15 @@ class _ProfilePageState extends State<ProfilePage> {
               // 宽屏双栏：左列为账号/通用设置卡片 + 关于卡片，
               // 右列为下载/记录卡片，独占一列（入口最多）；窄屏维持单列纵向排布。
               child: isWide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _buildGeneralSettingsCard(),
-                              const SizedBox(height: AppSpacing.md),
-                              _buildAboutCard(),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(child: _buildDataSettingsCard()),
-                      ],
+                  ? FoldAwareColumns(
+                      left: Column(
+                        children: [
+                          _buildGeneralSettingsCard(),
+                          const SizedBox(height: AppSpacing.md),
+                          _buildAboutCard(),
+                        ],
+                      ),
+                      right: _buildDataSettingsCard(),
                     )
                   : Column(
                       children: [

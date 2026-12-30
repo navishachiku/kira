@@ -71,7 +71,7 @@ setup_case() {
   : > "$TEST_DIR/gh.log"
   export NOTE='$(touch "'"$TEST_DIR"'/injected"); `uname`; "quoted"; single '\''quote'\''
 中文说明，不执行代码'
-  printf 'Runner: macos-15\nFlutter 3.44.2\nXcode 26.3\nCocoaPods 1.16.2\n' > "$TEST_DIR/toolchain.txt"
+  printf 'Runner: xcode-27\nFlutter 3.44.9\nXcode 27.2\nCocoaPods 1.16.2\n' > "$TEST_DIR/toolchain.txt"
   printf 'Native dependency lock: generated on this run; not yet locked in source control\nOrderedSet resolved dependencies: OrderedSet (6.0.3)\n' > "$TEST_DIR/native-lock.txt"
   python3 -I -c '
 import importlib.util, os
@@ -103,7 +103,7 @@ verify_notes() {
   [[ "$notes" == *"$NOTE"* ]]
   [[ "$notes" == *"$GITHUB_SHA"* ]]
   [[ "$notes" == *"https://github.com/test/repo/actions/runs/$GITHUB_RUN_ID"* ]]
-  [[ "$notes" == *'Flutter 3.44.2'*'Xcode 26.3'* ]]
+  [[ "$notes" == *'Flutter 3.44.9'*'Xcode 27.2'* ]]
   [[ "$notes" == *'未签名'*'不能直接安装'*'重签'* ]]
   [[ "$notes" == *'OrderedSet (6.0.3)'* ]]
   [[ "$notes" != *'全量 Flutter 测试：通过'* ]]

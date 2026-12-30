@@ -19,6 +19,11 @@ bool comicDetailUsesTwoPane(Size size) =>
 double comicDetailInfoPaneWidth(Size size) =>
     (size.width * 0.36).clamp(300.0, 420.0);
 
+/// 同 [comicDetailInfoPaneWidth]；iPhone Duo 书本姿态下改以折痕为界，两栏各占一侧。
+double comicDetailInfoPaneWidthOf(BuildContext context) =>
+    DuoDisplayScope.of(context).verticalFold?.left ??
+    comicDetailInfoPaneWidth(MediaQuery.sizeOf(context));
+
 /// 详情页章节卡片：标题 + 可选状态副标题的紧凑卡片。
 /// 在网格中使用时必须以 [chapterTileExtent] 的返回值作为 mainAxisExtent，
 /// 否则大字号/高显示缩放下内容会纵向溢出。

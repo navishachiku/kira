@@ -26,6 +26,53 @@ class _ReaderTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final back = IconButton(
+      icon: const Icon(Icons.arrow_back, color: ReaderChrome.onSurface),
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: onBack,
+    );
+    final actions = [
+      if (onEditTapRegions != null)
+        IconButton(
+          icon: const Icon(
+            Icons.touch_app_outlined,
+            color: ReaderChrome.onSurface,
+          ),
+          tooltip: AppLocalizations.of(context)!.readerTapRegionsTitle,
+          onPressed: onEditTapRegions,
+        ),
+      if (onRefresh != null)
+        IconButton(
+          icon: isRefreshing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: ReaderChrome.onSurface,
+                  ),
+                )
+              : const Icon(Icons.refresh, color: ReaderChrome.onSurface),
+          tooltip: AppLocalizations.of(context)!.readerRefresh,
+          onPressed: isRefreshing ? null : onRefresh,
+        ),
+      if (onToggleBookmark != null)
+        IconButton(
+          icon: Icon(
+            isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+            color: isBookmarked ? Colors.amberAccent : ReaderChrome.onSurface,
+          ),
+          tooltip: isBookmarked
+              ? AppLocalizations.of(context)!.bookmarkRemove
+              : AppLocalizations.of(context)!.bookmarkAdd,
+          onPressed: onToggleBookmark,
+        ),
+    ];
+    final side = DuoPageFrame.immersiveActions(
+      context,
+      visible: showToolbar,
+      children: [back, ...actions],
+    );
     return Positioned(
       top: 0,
       left: 0,
@@ -47,16 +94,11 @@ class _ReaderTopBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: ReaderChrome.onSurface,
-                      ),
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      onPressed: onBack,
-                    ),
+                    ?side,
+                    if (side == null)
+                      back
+                    else
+                      const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(
                         chapterName,
@@ -68,48 +110,7 @@ class _ReaderTopBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (onEditTapRegions != null)
-                      IconButton(
-                        icon: const Icon(
-                          Icons.touch_app_outlined,
-                          color: ReaderChrome.onSurface,
-                        ),
-                        tooltip: AppLocalizations.of(
-                          context,
-                        )!.readerTapRegionsTitle,
-                        onPressed: onEditTapRegions,
-                      ),
-                    if (onRefresh != null)
-                      IconButton(
-                        icon: isRefreshing
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: ReaderChrome.onSurface,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.refresh,
-                                color: ReaderChrome.onSurface,
-                              ),
-                        tooltip: AppLocalizations.of(context)!.readerRefresh,
-                        onPressed: isRefreshing ? null : onRefresh,
-                      ),
-                    if (onToggleBookmark != null)
-                      IconButton(
-                        icon: Icon(
-                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                          color: isBookmarked
-                              ? Colors.amberAccent
-                              : ReaderChrome.onSurface,
-                        ),
-                        tooltip: isBookmarked
-                            ? AppLocalizations.of(context)!.bookmarkRemove
-                            : AppLocalizations.of(context)!.bookmarkAdd,
-                        onPressed: onToggleBookmark,
-                      ),
+                    if (side == null) ...actions,
                   ],
                 ),
               ),

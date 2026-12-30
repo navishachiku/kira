@@ -12,6 +12,7 @@ import '../utils/screen_layout.dart';
 import '../utils/settings_backup.dart';
 import '../utils/settings_reload.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
 import '../widgets/setting_tile_group.dart';
@@ -193,26 +194,23 @@ class _GeneralPageState extends State<GeneralPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.generalTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.generalTitle),
+      ),
       body: SettingsListView(
         padding: EdgeInsets.fromLTRB(hp, 8, hp, 8),
         children: [
           if (isWide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: settingsGroup),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    children: [
-                      aiConfigGroup,
-                      const SizedBox(height: AppSpacing.md),
-                      resetGroup,
-                    ],
-                  ),
-                ),
-              ],
+            FoldAwareColumns(
+              left: settingsGroup,
+              right: Column(
+                children: [
+                  aiConfigGroup,
+                  const SizedBox(height: AppSpacing.md),
+                  resetGroup,
+                ],
+              ),
             )
           else ...[
             settingsGroup,

@@ -22,6 +22,7 @@ import '../providers/backup_providers.dart';
 import '../theme/app_spacing.dart';
 import '../utils/app_logger.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/setting_search_target.dart';
 import 'backup/backup_content_controls.dart';
@@ -788,6 +789,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       canPop: !_working,
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
           title: Text(l10n.backupTitle),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(48 + AppSpacing.md),

@@ -362,6 +362,23 @@ void main() {
     );
   });
 
+  test('convert to traditional round-trips and defaults off', () {
+    const enabled = NovelReaderSettings(convertToTraditional: true);
+    expect(NovelReaderSettings.fromJson(enabled.toJson()), enabled);
+    expect(enabled.copyWith(fontSize: 30).convertToTraditional, isTrue);
+    expect(
+      enabled
+          .upsertCustomTheme(const NovelReaderCustomTheme(id: 'a', name: 'a'))
+          .convertToTraditional,
+      isTrue,
+    );
+    expect(enabled, isNot(const NovelReaderSettings()));
+    expect(
+      NovelReaderSettings.fromJson(const {}).convertToTraditional,
+      isFalse,
+    );
+  });
+
   test('realistic page turn persists and survives unrelated copies', () async {
     for (final realistic in [true, false]) {
       final settings = NovelReaderSettings(
@@ -1052,4 +1069,42 @@ void main() {
       );
     },
   );
+
+  test('直排随设置保存，自动翻页方向跟随排版', () {
+    const vertical = NovelReaderSettings(verticalText: true);
+    expect(vertical.pageEdge, AxisDirection.left);
+    expect(NovelReaderSettings.fromJson(vertical.toJson()), vertical);
+    expect(vertical, isNot(const NovelReaderSettings()));
+    expect(vertical.copyWith(fontSize: 30).verticalText, isTrue);
+    expect(NovelReaderSettings.fromJson(const {}).verticalText, isFalse);
+    expect(
+      vertical.copyWith(pageDirection: NovelPageDirection.leftToRight).pageEdge,
+      AxisDirection.right,
+    );
+  });
+
+  test('翻页方向随设置保存，未知值回退自动', () {
+    for (final (direction, edge) in [
+      (NovelPageDirection.auto, AxisDirection.right),
+      (NovelPageDirection.leftToRight, AxisDirection.right),
+      (NovelPageDirection.rightToLeft, AxisDirection.left),
+      (NovelPageDirection.topToBottom, AxisDirection.down),
+    ]) {
+      final settings = const NovelReaderSettings().copyWith(
+        pageDirection: direction,
+      );
+      expect(settings.pageEdge, edge);
+      expect(NovelReaderSettings.fromJson(settings.toJson()), settings);
+      expect(settings.copyWith(fontSize: 30).pageDirection, direction);
+    }
+    for (final raw in [
+      const <String, dynamic>{},
+      const {'pageDirection': 'diagonal'},
+    ]) {
+      expect(
+        NovelReaderSettings.fromJson(raw).pageDirection,
+        NovelPageDirection.auto,
+      );
+    }
+  });
 }

@@ -11,8 +11,10 @@ import '../models/novel.dart';
 import '../providers/novel_providers.dart';
 import '../routing/app_router.dart';
 import '../theme/app_spacing.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/screen_layout.dart';
 import '../widgets/back_to_top_button.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/filter_chip_row.dart'
     show FilterChipOption, FilterChipRow, InlineRetryNotice;
@@ -126,11 +128,12 @@ class _NovelFilterPageState extends ConsumerState<NovelFilterPage> {
     final grid = novelGridDelegate(context, width - hp * 2);
     final label = widget.name.trim().isEmpty
         ? widget.pathWord
-        : widget.name.trim();
+        : context.novelText(widget.name.trim());
     final title = _isAuthor ? l10n.rankingAuthorWorks : l10n.rankingThemeWorks;
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
         title: Text(
           '$title · $label',
           maxLines: 1,

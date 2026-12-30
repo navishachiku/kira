@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
-FLUTTER_VERSION = "3.44.2"
+FLUTTER_VERSION = "3.44.9"
 BUNDLE_ID = "io.github.caolib.kira"
 
 
@@ -32,7 +32,7 @@ def check_config(root):
 
     root = Path(root)
     require((root / ".flutter-version").read_text(encoding="utf-8").strip() == FLUTTER_VERSION,
-            "iOS CI requires the pinned Flutter 3.44.2 SDK")
+            "iOS CI requires the pinned Flutter 3.44.9 SDK")
     pubspec = yaml.safe_load((root / "pubspec.yaml").read_text(encoding="utf-8"))
     require(pubspec.get("flutter", {}).get("config", {}).get("enable-swift-package-manager") is False,
             "iOS CI is CocoaPods-only; disable Flutter Swift Package Manager")
@@ -40,13 +40,13 @@ def check_config(root):
             "The Flutter SDK integration_test dev dependency is required")
     require((root / "integration_test/ios_startup_test.dart").is_file(), "Missing iOS startup integration test")
     podfile = (root / "ios/Podfile").read_text(encoding="utf-8")
-    require(re.search(r"(?m)^\s*platform\s+:ios,\s*['\"]14\.0['\"]", podfile),
-            "Podfile must target iOS 14.0")
+    require(re.search(r"(?m)^\s*platform\s+:ios,\s*['\"]15\.0['\"]", podfile),
+            "Podfile must target iOS 15.0")
     require("flutter_install_all_ios_pods" in podfile, "Podfile must install the locked Flutter plugins")
     project = (root / "ios/Runner.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     targets = re.findall(r"IPHONEOS_DEPLOYMENT_TARGET\s*=\s*\"?([^;\"\s]+)\"?\s*;", project)
-    require(targets and all(value in ("14.0", "14") for value in targets),
-            "All explicit Xcode deployment targets must be iOS 14.0")
+    require(targets and all(value in ("15.0", "15") for value in targets),
+            "All explicit Xcode deployment targets must be iOS 15.0")
     identifiers = re.findall(r"PRODUCT_BUNDLE_IDENTIFIER\s*=\s*\"?([^;\"\s]+)\"?\s*;", project)
     require(identifiers and BUNDLE_ID in identifiers and
             all(value == BUNDLE_ID or value.startswith(BUNDLE_ID + ".") for value in identifiers),
@@ -70,7 +70,7 @@ def check_config(root):
     require("PrivacyInfo.xcprivacy" in project, "Application privacy manifest must be included by Xcode")
     for name in ("Main", "LaunchScreen"):
         ET.parse(root / f"ios/Runner/Base.lproj/{name}.storyboard")
-    print("PASS: Flutter pin, CocoaPods, iOS 14, bundle IDs, startup test and native resources")
+    print("PASS: Flutter pin, CocoaPods, iOS 15, bundle IDs, startup test and native resources")
 
 
 def secret_variants(environment):
@@ -212,7 +212,7 @@ def release_notes(version, toolchain, native_lock, environment):
     require(re.fullmatch(r"[0-9a-fA-F]{40}", environment["GITHUB_SHA"]), "Expected the full source commit SHA")
     require(environment.get("VERIFY_ANALYSIS") == "success", "Static analysis did not pass")
     require(environment.get("VERIFY_SCRIPTS") == "success", "Script/configuration contracts did not pass")
-    require("Flutter 3.44.2" in toolchain and "Xcode 26.3" in toolchain, "Missing pinned toolchain provenance")
+    require("Flutter 3.44.9" in toolchain and "Xcode 27.2" in toolchain, "Missing pinned toolchain provenance")
     server = environment.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
     run = f"{server}/{environment['GITHUB_REPOSITORY']}/actions/runs/{environment['GITHUB_RUN_ID']}"
     body = [f"# kira {version} — iOS 未签名构建", "", f"- 源码 SHA：`{environment['GITHUB_SHA']}`",

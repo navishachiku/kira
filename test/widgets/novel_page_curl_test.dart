@@ -291,4 +291,119 @@ void main() {
     );
     expect(tester.takeException(), isAssertionError);
   });
+
+  testWidgets('漫画卷页在翻动首尾逐帧都不报错，下一页始终完整露出', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    // iPhone Duo 内屏竖持、外屏与普通手机。
+    for (final size in const [Size(669, 951), Size(466, 678), Size(390, 844)]) {
+      tester.view.physicalSize = size;
+      for (final edge in [AxisDirection.right, AxisDirection.left]) {
+        final controller = PageController();
+        var origin = 0.0;
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey((size, edge)),
+            home: PageView.builder(
+              controller: controller,
+              reverse: edge == AxisDirection.left,
+              itemCount: 3,
+              itemBuilder: (_, index) => PageCurlItem(
+                controller: controller,
+                index: index,
+                itemCount: 3,
+                edge: edge,
+                originY: () => origin,
+                backColor: Colors.black,
+                backBuilder: (_) => const SizedBox.expand(),
+                child: SizedBox.expand(key: ValueKey('page-$index')),
+              ),
+            ),
+          ),
+        );
+        for (final value in [0.0, 0.25, 0.51]) {
+          origin = value;
+          for (var step = 0; step < 250; step++) {
+            // 纸张几乎全部翻走的收尾阶段，下一页必须铺满视口中央。
+            final page = 0.99 + step * 0.0095 / 250;
+            controller.jumpTo(page * size.width);
+            await tester.pump();
+            expect(tester.takeException(), isNull, reason: '$size $page');
+            final clips = tester.widgetList<ClipPath>(
+              find.ancestor(
+                of: find.byKey(const ValueKey('page-1')),
+                matching: find.byType(ClipPath),
+              ),
+            );
+            for (final clip in clips) {
+              expect(
+                clip.clipper?.getClip(size).contains(size.center(Offset.zero)),
+                isNot(isFalse),
+                reason: '$size $edge $page',
+              );
+            }
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      }
+    }
+  });
+
+  testWidgets('双页卷页落到另一半之前已摆正，收尾没有纸角归位', (tester) async {
+    addTearDown(tester.view.reset);
+    const size = Size(867, 669);
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = size;
+    for (final edge in [AxisDirection.right, AxisDirection.left]) {
+      for (final origin in [0.0, 1.0]) {
+        final controller = PageController();
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey((edge, origin)),
+            home: PageView.builder(
+              controller: controller,
+              reverse: edge == AxisDirection.left,
+              itemCount: 2,
+              itemBuilder: (_, index) => PageCurlItem(
+                controller: controller,
+                index: index,
+                itemCount: 2,
+                edge: edge,
+                originY: () => origin,
+                backColor: Colors.black,
+                backBuilder: (_) => const SizedBox.expand(key: Key('back')),
+                spread: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        double skew() => tester
+            .widget<Transform>(
+              find
+                  .ancestor(
+                    of: find.byKey(const Key('back')),
+                    matching: find.byType(Transform),
+                  )
+                  .first,
+            )
+            .transform
+            .entry(1, 0)
+            .abs();
+        controller.jumpTo(size.width * 0.4);
+        await tester.pump();
+        expect(skew(), greaterThan(0.01));
+        for (final page in [0.86, 0.95, 0.99, 0.998]) {
+          controller.jumpTo(size.width * page);
+          await tester.pump();
+          expect(skew(), lessThan(1e-6), reason: '$edge $origin $page');
+          expect(tester.takeException(), isNull);
+        }
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      }
+    }
+  });
 }

@@ -15,6 +15,7 @@ import '../theme/app_icon_sizes.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_status_colors.dart';
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/app_platform.dart';
 import '../utils/app_update.dart';
@@ -22,6 +23,7 @@ import '../utils/device_environment.dart';
 import '../utils/kira_links.dart';
 import '../utils/screen_layout.dart';
 import '../utils/toast.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/github_markdown.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_action_tile.dart';
@@ -108,7 +110,10 @@ class _AboutPageState extends State<AboutPage> {
     final tt = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aboutTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.aboutTitle),
+      ),
       body: FutureBuilder<PackageInfo>(
         future: PackageInfo.fromPlatform(),
         builder: (context, snapshot) {

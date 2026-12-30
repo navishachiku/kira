@@ -15,6 +15,7 @@ import '../utils/network_error.dart';
 import '../utils/screen_layout.dart';
 import '../widgets/back_to_top_button.dart';
 import '../widgets/cover_image.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/load_more_footer.dart';
 
@@ -146,7 +147,10 @@ class _CopyTopicListPageState extends ConsumerState<CopyTopicListPage> {
     final hp = ScreenLayout.horizontalPadding(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.copyTopics)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.copyTopics),
+      ),
       floatingActionButton: _showBackToTop
           ? BackToTopButton(onPressed: _scrollToTop)
           : null,

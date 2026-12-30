@@ -33,14 +33,74 @@ class _DoublePageLayoutKey {
   );
 }
 
+/// 把跨页放到已算好的左上角；平时等同居中，书本姿态下随折痕偏移。
+class _SpreadPosition extends SingleChildLayoutDelegate {
+  const _SpreadPosition(this.offset);
+
+  final Offset offset;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => offset;
+
+  @override
+  bool shouldRelayout(_SpreadPosition oldDelegate) =>
+      oldDelegate.offset != offset;
+}
+
 /// 双页阅读：翻页模式下每屏并排显示同一话的两页，一次翻过一个跨页。
 ///
-/// 只在横向翻页生效。竖排（上到下）翻页时两页只能上下堆叠，没有并排
-/// 阅读的意义，因此回退为单页；滚动模式不受影响。
+/// 用户开关只在横向翻页生效，竖排（上到下）翻页回退为单页。「自适应」与
+/// iPhone Duo 书本姿态例外：两种翻页方向都可左右各一页。滚动模式不受影响。
 extension _ReaderDoublePage on _ReaderPageState {
-  /// 当前是否真正按双页渲染（设置开启 + 翻页模式 + 非竖排）。
+  /// 当前是否真正按双页渲染：翻页模式下，书本姿态一律双页；开启「自适应」
+  /// 时看当前屏幕状态的选择；其余看双页开关且仅限横向翻页。
   bool get _isDoublePageMode {
-    return _isPageMode && _user.readerDoublePage && !_isVerticalPageMode;
+    if (!_isPageMode) return false;
+    if (_bookPose) return true;
+    if (_user.readerAdaptivePage) {
+      return _user.reader.adaptiveDoublePage(_posture);
+    }
+    return _user.readerDoublePage && !_isVerticalPageMode;
+  }
+
+  ({bool bookPose, ScreenPosture posture}) _screenShape() => (
+    bookPose: DuoDisplayScope.of(context).verticalFold != null,
+    posture: ScreenPostureScope.of(context),
+  );
+
+  /// 折叠、展开、旋转或分屏后重新选择单双页，并停在原来那一页。书本姿态
+  /// 总是左右各一页，避免单页横跨折痕。
+  void _syncScreenShape() {
+    final shape = _screenShape();
+    if (_bookPose == shape.bookPose && _posture == shape.posture) return;
+    if (_detail == null || _chain.isEmpty) {
+      _bookPose = shape.bookPose;
+      _posture = shape.posture;
+      _lastAppliedDoublePageMode = _isDoublePageMode;
+      return;
+    }
+    // 重建翻页控制器会触发 setState，推迟到本帧结束。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = _screenShape();
+      final wasDouble = _isDoublePageMode;
+      _bookPose = current.bookPose;
+      _posture = current.posture;
+      if (_isDoublePageMode == wasDouble) return;
+      if (_detail == null || _chain.isEmpty) {
+        _lastAppliedDoublePageMode = _isDoublePageMode;
+        return;
+      }
+      if (_isDoublePageMode) {
+        _doublePageAnchorChapterUuid = _chain[_chainIndex].uuid;
+        _doublePageAnchorImageIndex = _currentPage - 1;
+      }
+      _onSettingsChanged();
+    });
   }
 
   /// 清除续读锚点：用户显式改变分组设置（如切换「首图单独成页」）后，
@@ -317,6 +377,7 @@ extension _ReaderDoublePage on _ReaderPageState {
       child: PageView.builder(
         key: ValueKey('page-double-$_scrollWidgetVersion'),
         controller: _pageController,
+        scrollDirection: _isVerticalPageMode ? Axis.vertical : Axis.horizontal,
         reverse: _user.readerScrollDirection == 1,
         allowImplicitScrolling: true,
         physics: instantTurn || _pageImageZoomed
@@ -329,12 +390,21 @@ extension _ReaderDoublePage on _ReaderPageState {
           totalSpreads: totalSpreads,
           hasEndBlank: hasEndBlank,
         ),
-        itemBuilder: (_, i) => _buildSpreadItem(
-          i,
-          layout: layout,
-          totalSpreads: totalSpreads,
-          hasEndBlank: hasEndBlank,
-        ),
+        itemBuilder: (_, i) {
+          Widget spread(int index) => _buildSpreadItem(
+            index,
+            layout: layout,
+            totalSpreads: totalSpreads,
+            hasEndBlank: hasEndBlank,
+          );
+          return _wrapPageCurl(
+            index: i,
+            itemCount: itemCount,
+            spread: true,
+            backBuilder: (_) => spread(i + 1),
+            child: spread(i),
+          );
+        },
       ),
     );
     return _wrapPageModeGestures(pageView);
@@ -487,7 +557,20 @@ extension _ReaderDoublePage on _ReaderPageState {
           (sum, aspect) => sum + aspect,
         );
         // 两页等高贴合；绘制与桌面平移边界复用同一个适配矩形。
-        final bounds = _fitDesktopPageBounds(viewport, Size(totalAspect, 1));
+        // 书本姿态：书脊对准折痕，左右页各占一侧。
+        final fold = DuoDisplayScope.of(context).verticalFold;
+        final spread = fold == null || ordered.length != 2
+            ? null
+            : DoublePageFoldLayout.fit(
+                viewport: viewport,
+                fold: fold,
+                leftAspect: aspects.first,
+                rightAspect: aspects.last,
+              );
+        final gutter = spread?.gutter ?? 0;
+        final bounds =
+            spread?.bounds ??
+            _fitDesktopPageBounds(viewport, Size(totalAspect, 1));
         if (bounds.isEmpty) return const SizedBox.expand();
         return _buildLongPressZoomSurface(
           _buildPageZoomSurface(
@@ -496,13 +579,15 @@ extension _ReaderDoublePage on _ReaderPageState {
             contentBounds: (_) => bounds,
             child: ColoredBox(
               color: Colors.transparent,
-              child: Center(
+              child: CustomSingleChildLayout(
+                delegate: _SpreadPosition(bounds.topLeft),
                 child: SizedBox(
                   height: bounds.height,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var i = 0; i < ordered.length; i++)
+                      for (var i = 0; i < ordered.length; i++) ...[
+                        if (i > 0) SizedBox(width: gutter),
                         SizedBox(
                           width: bounds.height * aspects[i],
                           height: bounds.height,
@@ -515,6 +600,7 @@ extension _ReaderDoublePage on _ReaderPageState {
                             enableLongPressZoom: false,
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -542,18 +628,27 @@ extension _ReaderDoublePage on _ReaderPageState {
     return LayoutBuilder(
       builder: (context, constraints) {
         final aspect = _spreadAspectRatio(anchor);
-        final bounds = _fitDesktopPageBounds(
-          constraints.biggest,
-          Size(aspect * 2, 1),
-        );
+        final fold = DuoDisplayScope.of(context).verticalFold;
+        final spread = fold == null
+            ? null
+            : DoublePageFoldLayout.fit(
+                viewport: constraints.biggest,
+                fold: fold,
+                leftAspect: aspect,
+                rightAspect: aspect,
+              );
+        final gutter = spread?.gutter ?? 0;
+        final bounds =
+            spread?.bounds ??
+            _fitDesktopPageBounds(constraints.biggest, Size(aspect * 2, 1));
         if (bounds.isEmpty) return Center(child: image);
         final rtl = _user.readerScrollDirection == 1;
         final isCover =
             _user.readerDoublePageCoverAlone && anchor.imageIndex == 0;
         final placeOnRight = isCover ? !rtl : rtl;
-        final slotWidth = bounds.width / 2;
+        final slotWidth = (bounds.width - gutter) / 2;
         final slot = Rect.fromLTWH(
-          bounds.left + (placeOnRight ? slotWidth : 0),
+          bounds.left + (placeOnRight ? slotWidth + gutter : 0),
           bounds.top,
           slotWidth,
           bounds.height,
@@ -572,15 +667,16 @@ extension _ReaderDoublePage on _ReaderPageState {
             contentBounds: (_) => slot,
             child: ColoredBox(
               color: Colors.transparent,
-              child: Center(
+              child: CustomSingleChildLayout(
+                delegate: _SpreadPosition(bounds.topLeft),
                 child: SizedBox(
                   width: bounds.width,
                   height: bounds.height,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: placeOnRight
-                        ? [blankSlot, pageSlot]
-                        : [pageSlot, blankSlot],
+                        ? [blankSlot, SizedBox(width: gutter), pageSlot]
+                        : [pageSlot, SizedBox(width: gutter), blankSlot],
                   ),
                 ),
               ),

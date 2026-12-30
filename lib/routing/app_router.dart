@@ -49,6 +49,7 @@ import '../repositories/epub_library.dart';
 import '../utils/adaptive_motion.dart';
 import '../utils/kira_links.dart';
 import '../widgets/comic_hero_tags.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/novel_hero_tags.dart';
 import '../widgets/setting_search_target.dart';
 import 'dismiss_keyboard_observer.dart';
@@ -209,11 +210,39 @@ class RankingExtra {
   });
 }
 
+/// 全屏阅读页：保留自带的工具栏，侧栏只作黑色留白。
+const _immersiveRoutes = {AppRoutes.reader, AppRoutes.novelReader};
+
+/// 给所有顶层页面套上 iPhone Duo 的侧栏框架；主导航壳自行处理。
+/// 使用 `pageBuilder` 的路由在各自的页面里直接套 [DuoPageFrame]。
+List<RouteBase> _withDuoFrame(List<RouteBase> routes) => [
+  for (final route in routes)
+    if (route is GoRoute && route.builder != null)
+      GoRoute(
+        path: route.path,
+        name: route.name,
+        redirect: route.redirect,
+        routes: _withDuoFrame(route.routes),
+        builder: (context, state) {
+          final page = route.builder!(context, state);
+          return _immersiveRoutes.contains(route.name)
+              ? DuoPageFrame(
+                  showBack: false,
+                  sideColor: Colors.black,
+                  child: page,
+                )
+              : DuoPageFrame(child: page);
+        },
+      )
+    else
+      route,
+];
+
 GoRouter createAppRouter() {
   return GoRouter(
     initialLocation: '/',
     observers: [DismissKeyboardObserver()],
-    routes: [
+    routes: _withDuoFrame([
       StatefulShellRoute(
         navigatorContainerBuilder: buildMainShellNavigatorContainer,
         builder: (context, state, navigationShell) {
@@ -299,12 +328,14 @@ GoRouter createAppRouter() {
             key: state.pageKey,
             transitionDuration: ComicHeroTags.transitionDuration,
             reverseTransitionDuration: ComicHeroTags.reverseTransitionDuration,
-            child: ComicDetailPage(
-              pathWord: pathWord,
-              initialComic: extra?.initialComic,
-              heroTagBase: extra?.heroTagBase,
-              lastBrowseId: extra?.lastBrowseId,
-              lastBrowseName: extra?.lastBrowseName,
+            child: DuoPageFrame(
+              child: ComicDetailPage(
+                pathWord: pathWord,
+                initialComic: extra?.initialComic,
+                heroTagBase: extra?.heroTagBase,
+                lastBrowseId: extra?.lastBrowseId,
+                lastBrowseName: extra?.lastBrowseName,
+              ),
             ),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
@@ -375,10 +406,12 @@ GoRouter createAppRouter() {
             key: state.pageKey,
             transitionDuration: NovelHeroTags.transitionDuration,
             reverseTransitionDuration: NovelHeroTags.reverseTransitionDuration,
-            child: NovelDetailPage(
-              pathWord: state.pathParameters['pathWord']!,
-              initialBook: extra?.initialBook,
-              heroTagBase: extra?.heroTagBase,
+            child: DuoPageFrame(
+              child: NovelDetailPage(
+                pathWord: state.pathParameters['pathWord']!,
+                initialBook: extra?.initialBook,
+                heroTagBase: extra?.heroTagBase,
+              ),
             ),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
@@ -535,7 +568,7 @@ GoRouter createAppRouter() {
             context,
             const Duration(milliseconds: 200),
           ),
-          child: const SettingsSearchPage(),
+          child: const DuoPageFrame(child: SettingsSearchPage()),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             if (prefersReducedMotion(context)) return child;
             final curved = CurvedAnimation(
@@ -663,6 +696,6 @@ GoRouter createAppRouter() {
         builder: (_, state) =>
             _settingDestination(state, const CacheManagementPage()),
       ),
-    ],
+    ]),
   );
 }

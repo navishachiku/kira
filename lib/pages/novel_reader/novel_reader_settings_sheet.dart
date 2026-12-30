@@ -139,6 +139,17 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
     final l10n = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
     final original = widget.showEpubLayout && _settings.epubOriginalLayout;
+    final traditional = SettingsSection(
+      child: SwitchListTile.adaptive(
+        key: const ValueKey('novel-convert-traditional'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.novelReaderConvertTraditional),
+        subtitle: Text(l10n.novelReaderConvertTraditionalDesc),
+        value: _settings.convertToTraditional,
+        onChanged: (value) =>
+            _change(_settings.copyWith(convertToTraditional: value)),
+      ),
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -163,6 +174,7 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
+          if (original) traditional,
           if (!original) ...[
             SegmentedButton<NovelReaderMode>(
               showSelectedIcon: false,
@@ -183,6 +195,32 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
               onSelectionChanged: (selection) =>
                   _change(_settings.copyWith(mode: selection.first)),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              key: const ValueKey('novel-text-orientation'),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.format_align_left),
+                  label: Text(l10n.novelReaderHorizontalText),
+                ),
+                ButtonSegment(
+                  value: true,
+                  // 段落图标顺时针转 90°：竖线由右向左排列。
+                  icon: const RotatedBox(
+                    quarterTurns: 1,
+                    child: Icon(Icons.format_align_left),
+                  ),
+                  label: Text(l10n.novelReaderVerticalText),
+                ),
+              ],
+              selected: {_settings.verticalText},
+              onSelectionChanged: (selection) =>
+                  _change(_settings.copyWith(verticalText: selection.first)),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            traditional,
             const SizedBox(height: AppSpacing.sm),
             SettingsSection(
               child: ListTile(
@@ -423,7 +461,48 @@ class _NovelReaderSettingsSheetState extends State<NovelReaderSettingsSheet> {
               titleStyle: tt.bodyLarge,
               icon: Icons.auto_stories_outlined,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      key: const ValueKey('novel-page-direction'),
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.novelReaderPageDirection,
+                            style: tt.bodyLarge,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        SelectTile<NovelPageDirection>(
+                          value: _settings.pageDirection,
+                          items: [
+                            SelectItem(
+                              NovelPageDirection.auto,
+                              l10n.novelReaderPageDirectionAuto,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.leftToRight,
+                              l10n.readerLeftToRight,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.rightToLeft,
+                              l10n.readerRightToLeft,
+                            ),
+                            SelectItem(
+                              NovelPageDirection.topToBottom,
+                              l10n.readerTopToBottom,
+                            ),
+                          ],
+                          onChanged: (value) =>
+                              _change(_settings.copyWith(pageDirection: value)),
+                        ),
+                      ],
+                    ),
+                  ),
                   if (AppPlatform.supportsReaderVolumeKeys)
                     SwitchListTile.adaptive(
                       key: const ValueKey('novel-volume-key'),

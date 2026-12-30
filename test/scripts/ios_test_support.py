@@ -83,7 +83,7 @@ def fixture_entries(version="1.7.7+656"):
                                                      "CFBundleIconFiles": ["AppIcon-160x60"]}}}
     info = {"CFBundleIdentifier": "io.github.caolib.kira", "CFBundleShortVersionString": short,
             "CFBundleVersion": build, "CFBundlePackageType": "APPL", "CFBundleExecutable": "Runner",
-            "CFBundleSupportedPlatforms": ["iPhoneOS"], "MinimumOSVersion": "14.0",
+            "CFBundleSupportedPlatforms": ["iPhoneOS"], "MinimumOSVersion": "15.0",
             "CFBundleIcons": icons, "CFBundleIcons~ipad": icons,
             "UIMainStoryboardFile": "Main", "UILaunchStoryboardName": "LaunchScreen",
             "UIApplicationSceneManifest": {"UISceneConfigurations": {}}}

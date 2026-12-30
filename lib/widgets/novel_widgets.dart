@@ -10,12 +10,15 @@ import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/cover_brightness_filter.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/time_format.dart';
 import 'app_hero.dart';
 import 'comic_card_surface.dart';
 import 'cover_image.dart';
 import 'cover_placeholder.dart';
 import 'cover_selection_badge.dart';
+import 'duo_display_scope.dart';
+import 'fold_aware_grid.dart';
 import 'novel_hero_tags.dart';
 
 /// The same cover treatment as manga cards, without rewriting CDN URLs.
@@ -68,13 +71,18 @@ class NovelCover extends StatelessWidget {
 }
 
 /// The cover grid used by online and imported novel shelves.
-SliverGridDelegate novelBookshelfGridDelegate(double extent) =>
-    SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: extent,
-      childAspectRatio: 0.55,
-      mainAxisSpacing: AppSpacing.md,
-      crossAxisSpacing: AppSpacing.md,
-    );
+SliverGridDelegate novelBookshelfGridDelegate(
+  BuildContext context,
+  double extent, {
+  required double leadingInset,
+}) => foldAwareGridDelegate(
+  context,
+  leadingInset: leadingInset,
+  maxCrossAxisExtent: extent,
+  childAspectRatio: 0.55,
+  mainAxisSpacing: AppSpacing.md,
+  crossAxisSpacing: AppSpacing.md,
+);
 
 class NovelBookCard extends StatelessWidget {
   const NovelBookCard({
@@ -140,8 +148,9 @@ class NovelBookCard extends StatelessWidget {
     final blankMetaLine = ExcludeSemantics(
       child: Text(' ', maxLines: 1, style: metaStyle, strutStyle: metaStrut),
     );
-    final meta =
-        subtitle ?? book.authors.map((author) => author.name).join(' / ');
+    final meta = context.novelText(
+      subtitle ?? book.authors.map((author) => author.name).join(' / '),
+    );
     final coverWidget = _buildHero(cover ?? NovelCover(url: book.cover));
     final selection = selected;
     final card = InkWell(
@@ -167,7 +176,7 @@ class NovelBookCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            book.name,
+            context.novelText(book.name),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: titleStyle,
@@ -203,11 +212,11 @@ class NovelBookCard extends StatelessWidget {
             blankMetaLine,
           if (footerText case final text?)
             Tooltip(
-              message: footerLabel ?? text,
+              message: context.novelText(footerLabel ?? text),
               triggerMode: TooltipTriggerMode.manual,
               excludeFromSemantics: true,
               child: Text(
-                text,
+                context.novelText(text),
                 semanticsLabel: footerLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -266,7 +275,9 @@ class NovelProgressCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    progress.name.isEmpty ? progress.pathWord : progress.name,
+                    progress.name.isEmpty
+                        ? progress.pathWord
+                        : context.novelText(progress.name),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
@@ -274,7 +285,7 @@ class NovelProgressCard extends StatelessWidget {
                   if (location.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      location,
+                      context.novelText(location),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.meta(
@@ -367,13 +378,31 @@ class NovelEmptyView extends StatelessWidget {
 /// Keep covers in the app's existing size range; reserve enough room for two
 /// title lines even with accessibility text scaling enabled.
 SliverGridDelegate novelGridDelegate(BuildContext context, double width) {
+  final titleExtent = MediaQuery.textScalerOf(context).scale(58);
+  final inset = (MediaQuery.sizeOf(context).width - width) / 2;
+  final fold = DuoDisplayScope.of(context).verticalFold?.translate(-inset, 0);
+  if (fold != null && fold.left > 0 && fold.right < width) {
+    final delegate = FoldAwareGridDelegate(
+      fold: fold,
+      maxCrossAxisExtent: 150,
+      crossAxisSpacing: AppSpacing.md,
+      mainAxisSpacing: AppSpacing.lg,
+    );
+    final tileWidth = delegate.foldTileWidth(width);
+    return FoldAwareGridDelegate(
+      fold: fold,
+      maxCrossAxisExtent: delegate.maxCrossAxisExtent,
+      crossAxisSpacing: delegate.crossAxisSpacing,
+      mainAxisSpacing: delegate.mainAxisSpacing,
+      childAspectRatio: tileWidth / (tileWidth * 1.4 + titleExtent),
+    );
+  }
   final columns = (width / 150).ceil().clamp(2, 8);
   final coverWidth = (width - AppSpacing.md * (columns - 1)) / columns;
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: AppSpacing.md,
     mainAxisSpacing: AppSpacing.lg,
-    mainAxisExtent:
-        coverWidth * 1.4 + MediaQuery.textScalerOf(context).scale(58),
+    mainAxisExtent: coverWidth * 1.4 + titleExtent,
   );
 }

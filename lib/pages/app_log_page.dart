@@ -12,6 +12,7 @@ import '../theme/app_spacing.dart';
 import '../utils/app_logger.dart';
 import '../utils/toast.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/select_tile.dart';
 import '../widgets/setting_search_target.dart';
@@ -221,7 +222,10 @@ class _AppLogPageState extends State<AppLogPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.errorLogTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
+        title: Text(l10n.errorLogTitle),
+      ),
       body: Column(
         children: [
           _LogFilterPanel(

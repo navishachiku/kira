@@ -17,9 +17,10 @@ import 'novel_reader_font.dart';
 import 'novel_reader_paginator.dart';
 import 'novel_reader_rich_text.dart';
 import 'novel_tts_bar.dart';
+import 'novel_vertical_text.dart';
 import 'novel_visible_text_range.dart';
 
-/// 整页翻页视图：把整卷正文按可用区域切分成页，横向左到右翻页。
+/// 整页翻页视图：把整卷正文按可用区域切分成页，按设定方向翻页。
 ///
 /// 与滚动视口（[NovelReaderViewport]）对齐的语义：
 /// - 恢复完成前 [currentLocation] 返回 null，程序化跳转不触发工具栏隐藏；
@@ -165,6 +166,11 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
   TextStyle? _layoutBodyStyle;
   TextStyle? _layoutTitleStyle;
 
+  bool get _vertical => widget.settings.verticalText;
+
+  EdgeInsets get _insets =>
+      novelContentInsets(widget.contentPadding, vertical: _vertical);
+
   bool _updateTextStyles() {
     final body = _bodyStyle(context);
     final title = _titleStyle(context);
@@ -267,6 +273,23 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       return;
     }
     final jumped = oldWidget.jumpRevision != widget.jumpRevision;
+    if (oldWidget.settings.verticalText != _vertical) {
+      // 段内像素位置在两种排版间不可换算，改按字符定位当前页。
+      final slice = jumped || _restoring
+          ? null
+          : _paginator?.pages[_currentPage].slices.firstOrNull;
+      final anchor = jumped ? widget.target : _anchorNow();
+      _contentPadding = _insets;
+      _restart(
+        NovelReaderAnchor(
+          entryIndex: anchor.entryIndex,
+          paragraphIndex: anchor.paragraphIndex,
+          volumeId: anchor.volumeId,
+        ),
+        charOffset: slice?.startOffset,
+      );
+      return;
+    }
     if (oldWidget.settings.contentWidth != widget.settings.contentWidth ||
         dialogueLayoutChanged ||
         textLayoutChanged) {
@@ -286,6 +309,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       return;
     }
     if (oldWidget.settings.instantPageTurn != widget.settings.instantPageTurn ||
+        oldWidget.settings.pageEdge != widget.settings.pageEdge ||
         oldWidget.settings.realisticPageTurn !=
             widget.settings.realisticPageTurn) {
       final pending = _turnWillCommit ? _turnTarget : null;
@@ -323,7 +347,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
   }
 
   /// 整体重建分页（字体/行距/尺寸/文本缩放变化），并围绕 [anchor] 重新定位。
-  void _restart(NovelReaderAnchor anchor) {
+  void _restart(NovelReaderAnchor anchor, {int? charOffset}) {
     if (_size == null) return;
     final generation = ++_generation;
     _buildTimer?.cancel();
@@ -333,19 +357,29 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       spec: _spec(_size!, _contentPadding ?? EdgeInsets.zero),
     );
     _paginator = paginator;
-    unawaited(_pumpPagination(generation, anchor));
+    unawaited(_pumpPagination(generation, anchor, charOffset: charOffset));
   }
 
   /// 构建到目标页可用，跳转并放行交互，随后后台续建剩余页。
-  Future<void> _pumpPagination(int generation, NovelReaderAnchor anchor) async {
+  Future<void> _pumpPagination(
+    int generation,
+    NovelReaderAnchor anchor, {
+    int? charOffset,
+  }) async {
     final paginator = _paginator;
     if (paginator == null) return;
+    int? pageOf() => charOffset == null
+        ? paginator.pageForAnchor(anchor)
+        : paginator.pageForItemOffset(
+            widget.document.itemFor(anchor),
+            charOffset,
+          );
     // 分页重建会改变页码含义：中止进行中的卷曲，避免落到过期页。
     _cancelTurn();
     _pendingAnchor = anchor;
     setState(() => _paginationPending = true);
     final clock = Stopwatch()..start();
-    while (paginator.pageForAnchor(anchor) == null && !paginator.complete) {
+    while (pageOf() == null && !paginator.complete) {
       paginator.buildMore(maxItems: 1);
       // 卷中改字重也要分片，不能同步分页整卷前缀。
       if (clock.elapsedMicroseconds >= 8000) {
@@ -355,8 +389,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       }
     }
     if (!_isCurrent(generation)) return;
-    final target =
-        paginator.pageForAnchor(anchor) ?? paginator.pages.length - 1;
+    final target = pageOf() ?? paginator.pages.length - 1;
     var page = target.clamp(0, math.max(0, paginator.pages.length - 1)).toInt();
     // 当前尾页仍在填充：把它封页后再展示，后台续建才不会让正文跳动。
     while (!paginator.complete && page == paginator.pages.length - 1) {
@@ -457,17 +490,20 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       contentPadding,
       maxContentWidth: widget.settings.contentWidth,
     );
+    final height = math.max(0.0, size.height - contentPadding.vertical);
     return NovelPaginationSpec(
+      vertical: _vertical,
       textStyle: _bodyStyle(context),
       titleStyle: _titleStyle(context),
       textScaler: _textScaler ?? TextScaler.noScaling,
       textDirection: Directionality.of(context),
-      size: Size(
-        metrics.width,
-        math.max(0, size.height - contentPadding.vertical),
-      ),
-      viewportHeight: size.height,
-      contentTopInset: contentPadding.top,
+      size: _vertical
+          ? Size(height, metrics.width)
+          : Size(metrics.width, height),
+      viewportHeight: _vertical ? size.width : size.height,
+      contentTopInset: _vertical
+          ? contentPadding.right + metrics.horizontalPadding
+          : contentPadding.top,
       paragraphSpacing: widget.settings.paragraphSpacing,
       titleSpacing: AppSpacing.xxl,
       emptyChapterText: widget.emptyChapterText,
@@ -661,23 +697,45 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       return;
     }
     final box = context.findRenderObject() as RenderBox?;
-    final width = _size?.width ?? box?.size.width ?? 0;
-    if (box == null || width <= 0) return;
+    final extent = _turnExtent;
+    if (box == null || extent <= 0) return;
     final local = box.globalToLocal(globalPosition);
-    if (local.dx < width / 3) {
-      _turn(forward: false, originY: _originYFor(local.dy));
-    } else if (local.dx > width * 2 / 3) {
-      _turn(forward: true, originY: _originYFor(local.dy));
+    // 靠近书页活动边的三分之一为下一页，对侧三分之一为上一页。
+    final position = switch (widget.settings.pageEdge) {
+      AxisDirection.left => extent - local.dx,
+      AxisDirection.down => local.dy,
+      _ => local.dx,
+    };
+    if (position < extent / 3) {
+      _turn(forward: false, originY: _originFor(local));
+    } else if (position > extent * 2 / 3) {
+      _turn(forward: true, originY: _originFor(local));
     } else {
       widget.onTap();
     }
   }
 
-  /// 落点纵坐标换算成 0..1 的卷曲原点：点击越靠下，纸角从越靠下处翻起。
-  double _originYFor(double localY) {
-    final height = _size?.height ?? 0;
-    if (height <= 0) return _turnOriginY;
-    return (localY / height).clamp(0.0, 1.0);
+  bool get _turnsVertically => widget.settings.pageEdge == AxisDirection.down;
+
+  /// 翻页轴上的视口长度。
+  double get _turnExtent {
+    final size = _size ?? MediaQuery.sizeOf(context);
+    return _turnsVertically ? size.height : size.width;
+  }
+
+  /// 位移在翻页轴上的分量；负值恒为向前翻。
+  double _turnDelta(Offset delta) => switch (widget.settings.pageEdge) {
+    AxisDirection.left => -delta.dx,
+    AxisDirection.down => delta.dy,
+    _ => delta.dx,
+  };
+
+  /// 落点沿书口方向换算成 0..1 的卷曲原点：点击越靠下，纸角从越靠下处翻起。
+  double _originFor(Offset local) {
+    final size = _size;
+    if (size == null || size.isEmpty) return _turnOriginY;
+    return (_turnsVertically ? local.dx / size.width : local.dy / size.height)
+        .clamp(0.0, 1.0);
   }
 
   // ── 翻页拖动：与页面卷曲进度实时联动，松手后按阈值落定或退回 ──
@@ -692,13 +750,13 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
     final box = context.findRenderObject() as RenderBox?;
     _dragOriginY = box == null
         ? _turnOriginY
-        : _originYFor(box.globalToLocal(details.globalPosition).dy);
+        : _originFor(box.globalToLocal(details.globalPosition));
   }
 
   void _onTurnDragUpdate(DragUpdateDetails details) {
     if (_dragBlocked || _restoring) return;
-    _dragDelta += details.delta.dx;
-    final width = _size?.width ?? MediaQuery.sizeOf(context).width;
+    _dragDelta += _turnDelta(details.delta);
+    final width = _turnExtent;
     if (width <= 0) return;
     if (widget.settings.instantPageTurn) {
       if (_dragCommitted) return;
@@ -736,8 +794,8 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
     final outOfBounds = _dragOutOfBounds;
     final dragForward = _dragForward;
     final progress = _turnController.value;
-    final width = _size?.width ?? MediaQuery.sizeOf(context).width;
-    final velocity = details.velocity.pixelsPerSecond.dx;
+    final width = _turnExtent;
+    final velocity = _turnDelta(details.velocity.pixelsPerSecond);
     _dragDelta = 0;
     _dragCommitted = false;
     _dragOutOfBounds = false;
@@ -781,7 +839,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final contentPadding = widget.contentPadding;
+        final contentPadding = _insets;
         final sizeChanged = _size != size;
         final paddingChanged = _contentPadding != contentPadding;
         _size = size;
@@ -789,6 +847,8 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
         if (sizeChanged || paddingChanged) {
           final anchor = _paginator == null ? widget.target : _anchorNow();
           _scheduleRepaginate(anchor);
+          // 旧分页按旧尺寸断页，本帧就不能再用新尺寸排版，否则正文溢出。
+          _paginationPending = true;
         }
         final paginator = _paginator;
         if (paginator == null || _paginationPending) {
@@ -800,10 +860,14 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
             key: const ValueKey('novel-page-surface'),
             behavior: HitTestBehavior.translucent,
             onTapUp: (details) => _handleTap(details.globalPosition),
-            onHorizontalDragStart: _onTurnDragStart,
-            onHorizontalDragUpdate: _onTurnDragUpdate,
-            onHorizontalDragEnd: _onTurnDragEnd,
-            onHorizontalDragCancel: _onTurnDragCancel,
+            onHorizontalDragStart: _turnsVertically ? null : _onTurnDragStart,
+            onHorizontalDragUpdate: _turnsVertically ? null : _onTurnDragUpdate,
+            onHorizontalDragEnd: _turnsVertically ? null : _onTurnDragEnd,
+            onHorizontalDragCancel: _turnsVertically ? null : _onTurnDragCancel,
+            onVerticalDragStart: _turnsVertically ? _onTurnDragStart : null,
+            onVerticalDragUpdate: _turnsVertically ? _onTurnDragUpdate : null,
+            onVerticalDragEnd: _turnsVertically ? _onTurnDragEnd : null,
+            onVerticalDragCancel: _turnsVertically ? _onTurnDragCancel : null,
             child: _buildPageSurface(context, paginator),
           ),
         );
@@ -829,6 +893,11 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
         child: _buildPageSheet(context, _currentPage),
       );
       final next = RepaintBoundary(child: _buildPageSheet(context, target));
+      final unit = switch (widget.settings.pageEdge) {
+        AxisDirection.left => const Offset(-1, 0),
+        AxisDirection.down => const Offset(0, 1),
+        _ => const Offset(1, 0),
+      };
       final direction = _turnForward ? -1.0 : 1.0;
       return ClipRect(
         key: const ValueKey('novel-reader-pages'),
@@ -841,11 +910,11 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
               fit: StackFit.expand,
               children: [
                 FractionalTranslation(
-                  translation: Offset(direction * value, 0),
+                  translation: unit * (direction * value),
                   child: current,
                 ),
                 FractionalTranslation(
-                  translation: Offset(-direction * (1 - value), 0),
+                  translation: unit * (-direction * (1 - value)),
                   child: next,
                 ),
               ],
@@ -861,6 +930,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       animation: _turnController,
       forward: _turnForward,
       originY: _turnOriginY,
+      edge: widget.settings.pageEdge,
       paperColor: widget.palette.background,
       turningPage: _buildPageSheet(context, turningIndex),
       turningPageBack: _buildPageSheet(context, turningIndex),
@@ -871,7 +941,7 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
   /// 整张纸参与翻页，正文边距仍与分页测量一致，不能只卷动文字区域。
   Widget _buildPageSheet(BuildContext context, int index) {
     final size = _size!;
-    final padding = widget.contentPadding;
+    final padding = _insets;
     final metrics = novelPageMetricsFor(
       size,
       padding,
@@ -908,14 +978,25 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
             key: ValueKey(('novel-chapter-gap', slice.itemIndex)),
             height: slice.chapterGap,
             color: widget.palette.foreground,
+            vertical: _vertical,
           ),
         );
       }
       if (slice.hasTitle) {
         children.add(
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-            child: Text(entry.name, style: _titleStyle(context)),
+            padding: _vertical
+                ? const EdgeInsets.symmetric(horizontal: AppSpacing.xxl)
+                : const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+            child: _vertical
+                ? NovelVerticalText(
+                    span: TextSpan(
+                      text: entry.name,
+                      style: _titleStyle(context),
+                    ),
+                    textScaler: _textScaler,
+                  )
+                : Text(entry.name, style: _titleStyle(context)),
           ),
         );
       }
@@ -927,10 +1008,18 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
       final end = slice.endOffset.clamp(start, display.length);
       final isFinalSlice = paragraph.hasImage || end >= display.length;
       Widget body = paragraph.hasImage
-          ? NovelInlineImage(
-              paragraph: paragraph,
-              height: paginator.sliceHeight(slice),
-            )
+          ? _vertical
+                ? SizedBox(
+                    width: paginator.sliceHeight(slice),
+                    child: NovelInlineImage(
+                      paragraph: paragraph,
+                      height: paginator.spec.size.width,
+                    ),
+                  )
+                : NovelInlineImage(
+                    paragraph: paragraph,
+                    height: paginator.sliceHeight(slice),
+                  )
           : paragraph.rich != null
           ? NovelRichText(
               paragraph: paragraph,
@@ -941,7 +1030,19 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
               start: start,
               end: end,
               textScaler: _textScaler,
+              vertical: _vertical,
               onLink: _turnTarget == null ? widget.onLink : null,
+            )
+          : _vertical
+          ? NovelVerticalText(
+              span: styled == null || _dialogue == null
+                  ? TextSpan(text: display, style: style)
+                  : styled.span(baseStyle: style, dialogue: _dialogue!),
+              textScaler: _textScaler,
+              start: start,
+              end: end,
+              dialogue: styled,
+              presentation: _dialogue,
             )
           : styled == null || styled.ranges.isEmpty
           ? Text(
@@ -1020,12 +1121,24 @@ class NovelReaderPageViewState extends State<NovelReaderPageView>
           ),
           // 段距是段与段之间的分隔，页面末尾不需要：分页测量已把段距
           // 计入页高，若最后一个片段再加一次，渲染会高出页面（溢出）。
-          padding: EdgeInsets.only(
-            bottom: isFinalSlice && !isLastOfPage
+          padding: novelParagraphGap(
+            isFinalSlice && !isLastOfPage
                 ? widget.settings.paragraphSpacing
                 : 0,
+            vertical: _vertical,
           ),
           child: body,
+        ),
+      );
+    }
+    if (_vertical) {
+      return Align(
+        alignment: Alignment.topRight,
+        child: Row(
+          textDirection: TextDirection.rtl,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: children,
         ),
       );
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
+import 'duo_display_scope.dart';
 
 /// 右下角悬浮「回到顶部」按钮。
 ///
@@ -38,7 +39,10 @@ class BackToTopButton extends StatelessWidget {
       ),
     );
 
-    if (tooltip == null) return button;
-    return Tooltip(message: tooltip!, child: button);
+    return DuoSideFloating(
+      child: tooltip == null
+          ? button
+          : Tooltip(message: tooltip!, child: button),
+    );
   }
 }

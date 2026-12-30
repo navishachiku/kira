@@ -384,12 +384,14 @@ class _OnlineNovelHistoryTabState extends ConsumerState<_OnlineNovelHistoryTab>
                   return _HistoryCardShell(
                     onTap: () => _open(entry),
                     cover: NovelCover(url: entry.book.cover),
-                    title: entry.book.name,
+                    title: context.novelText(entry.book.name),
                     subtitle: entry.book.authors.isEmpty
                         ? null
-                        : entry.book.authors
-                              .map((author) => author.name)
-                              .join(' / '),
+                        : context.novelText(
+                            entry.book.authors
+                                .map((author) => author.name)
+                                .join(' / '),
+                          ),
                     lastBrowseName: entry.lastChapterName,
                     latestName: entry.book.lastChapterName,
                     metadata: [

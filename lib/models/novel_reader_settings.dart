@@ -2,16 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show AxisDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/app_locale.dart';
 import '../utils/app_logger.dart';
 import '../utils/json_helpers.dart';
+import '../utils/novel_traditional.dart';
 import 'novel_dialogue_style.dart';
 
 enum NovelReaderTheme { paper, dark, white, green, gray }
 
-/// 阅读模式：连续滚动 / 整页翻页。翻页模式固定左到右横向翻页。
+/// 阅读模式：连续滚动 / 整页翻页。
 enum NovelReaderMode { scroll, paged }
+
+/// 翻页模式的前进方向；自动表示由正文排版决定。
+enum NovelPageDirection { auto, leftToRight, rightToLeft, topToBottom }
 
 enum NovelDialogueQuote {
   corner('「」'),
@@ -148,11 +154,14 @@ class NovelReaderSettings {
     this.darkThemeId = defaultDarkThemeId,
     this.keepScreenOn = true,
     this.mode = NovelReaderMode.scroll,
+    this.pageDirection = NovelPageDirection.auto,
+    this.verticalText = false,
     this.realisticPageTurn = true,
     this.instantPageTurn = false,
     this.volumeKey = true,
     this.epubOriginalLayout = defaultEpubOriginalLayout,
     this.ignoreBlankParagraphs = defaultIgnoreBlankParagraphs,
+    this.convertToTraditional = defaultConvertToTraditional,
     this.focusModeEnabled = defaultFocusModeEnabled,
     this.focusKeepStatusVisible = defaultFocusKeepStatusVisible,
     this.dialogueEnabled = defaultDialogueEnabled,
@@ -227,11 +236,14 @@ class NovelReaderSettings {
       darkThemeId = base.darkThemeId,
       keepScreenOn = base.keepScreenOn,
       mode = base.mode,
+      pageDirection = base.pageDirection,
+      verticalText = base.verticalText,
       realisticPageTurn = base.realisticPageTurn,
       instantPageTurn = base.instantPageTurn,
       volumeKey = base.volumeKey,
       epubOriginalLayout = base.epubOriginalLayout,
       ignoreBlankParagraphs = base.ignoreBlankParagraphs,
+      convertToTraditional = base.convertToTraditional,
       focusModeEnabled = base.focusModeEnabled,
       focusKeepStatusVisible = base.focusKeepStatusVisible,
       dialogueEnabled = base.dialogueEnabled,
@@ -269,6 +281,9 @@ class NovelReaderSettings {
   /// 源数据与段落下标不变。
   static const defaultIgnoreBlankParagraphs = false;
 
+  /// 简体转繁体只改变显示，不改变缓存、进度与书签里的原文。
+  static const defaultConvertToTraditional = false;
+
   /// EPUB 固定版式：按原书版面显示，而不是重排为可调字号的正文。
   /// 仅对支持固定版式的 EPUB 生效，普通 EPUB 保持重排。
   static const defaultEpubOriginalLayout = false;
@@ -299,6 +314,19 @@ class NovelReaderSettings {
   final String darkThemeId;
   final bool keepScreenOn;
   final NovelReaderMode mode;
+  final NovelPageDirection pageDirection;
+
+  /// 直排：字由上向下、列由右向左；滚动模式随之改为横向滚动。
+  final bool verticalText;
+
+  /// 向前翻时书页的活动边；自动时直排右到左、横排左到右。
+  /// 左到右为右侧，右到左为左侧，上到下为底边。
+  AxisDirection get pageEdge => switch (pageDirection) {
+    NovelPageDirection.rightToLeft => AxisDirection.left,
+    NovelPageDirection.topToBottom => AxisDirection.down,
+    NovelPageDirection.auto when verticalText => AxisDirection.left,
+    _ => AxisDirection.right,
+  };
 
   /// 翻页模式下使用仿真翻页，关闭时使用平移动画；[instantPageTurn] 优先。
   final bool realisticPageTurn;
@@ -314,6 +342,9 @@ class NovelReaderSettings {
 
   /// 隐藏正文里的空白段落（仅影响显示，不改变段落下标与锚点身份）。
   final bool ignoreBlankParagraphs;
+
+  /// 把简体小说显示为繁体；繁体原文保持不变。
+  final bool convertToTraditional;
 
   /// 专注模式开关：开启后上下各加一条半透明黑遮罩。
   final bool focusModeEnabled;
@@ -389,7 +420,7 @@ class NovelReaderSettings {
       themes.add(
         NovelReaderCustomTheme(
           id: legacyCustomThemeId,
-          name: '自定义',
+          name: AppLocale.l10n.appearanceCustomFontBadge,
           backgroundColor: jsonInt(
             json,
             'customBackgroundColor',
@@ -437,6 +468,13 @@ class NovelReaderSettings {
       keepScreenOn: jsonBool(json, 'keepScreenOn', fallback: true),
       // 未知/缺失的阅读模式回退滚动：旧版本记录与损坏数据都安全。
       mode: _modeFromJson(jsonString(json, 'mode')),
+      pageDirection:
+          NovelPageDirection.values.asNameMap()[jsonString(
+            json,
+            'pageDirection',
+          )] ??
+          NovelPageDirection.auto,
+      verticalText: jsonBool(json, 'verticalText'),
       realisticPageTurn: jsonBool(json, 'realisticPageTurn', fallback: true),
       instantPageTurn: jsonBool(json, 'instantPageTurn'),
       volumeKey: jsonBool(json, 'volumeKey', fallback: true),
@@ -444,6 +482,8 @@ class NovelReaderSettings {
       epubOriginalLayout: jsonBool(json, 'epubOriginalLayout'),
       // 旧记录没有该键时保持默认（保留空行）。
       ignoreBlankParagraphs: jsonBool(json, 'ignoreBlankParagraphs'),
+      // 旧记录没有该键时保持原文。
+      convertToTraditional: jsonBool(json, 'convertToTraditional'),
       // 旧记录没有专注模式各键时：默认关闭、默认区域与浓度。
       focusModeEnabled: jsonBool(json, 'focusModeEnabled'),
       focusKeepStatusVisible: jsonBool(json, 'focusKeepStatusVisible'),
@@ -491,11 +531,14 @@ class NovelReaderSettings {
     'customThemes': _customThemes.map((theme) => theme.toJson()).toList(),
     'keepScreenOn': keepScreenOn,
     'mode': mode.name,
+    'pageDirection': pageDirection.name,
+    'verticalText': verticalText,
     'realisticPageTurn': realisticPageTurn,
     'instantPageTurn': instantPageTurn,
     'volumeKey': volumeKey,
     'epubOriginalLayout': epubOriginalLayout,
     'ignoreBlankParagraphs': ignoreBlankParagraphs,
+    'convertToTraditional': convertToTraditional,
     'focusModeEnabled': focusModeEnabled,
     'focusKeepStatusVisible': focusKeepStatusVisible,
     'dialogueEnabled': dialogueEnabled,
@@ -518,11 +561,14 @@ class NovelReaderSettings {
     List<NovelReaderCustomTheme>? customThemes,
     bool? keepScreenOn,
     NovelReaderMode? mode,
+    NovelPageDirection? pageDirection,
+    bool? verticalText,
     bool? realisticPageTurn,
     bool? instantPageTurn,
     bool? volumeKey,
     bool? epubOriginalLayout,
     bool? ignoreBlankParagraphs,
+    bool? convertToTraditional,
     bool? focusModeEnabled,
     bool? focusKeepStatusVisible,
     bool? dialogueEnabled,
@@ -558,12 +604,15 @@ class NovelReaderSettings {
       darkThemeId: darkThemeId ?? this.darkThemeId,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       mode: mode ?? this.mode,
+      pageDirection: pageDirection ?? this.pageDirection,
+      verticalText: verticalText ?? this.verticalText,
       realisticPageTurn: realisticPageTurn ?? this.realisticPageTurn,
       instantPageTurn: instantPageTurn ?? this.instantPageTurn,
       volumeKey: volumeKey ?? this.volumeKey,
       epubOriginalLayout: epubOriginalLayout ?? this.epubOriginalLayout,
       ignoreBlankParagraphs:
           ignoreBlankParagraphs ?? this.ignoreBlankParagraphs,
+      convertToTraditional: convertToTraditional ?? this.convertToTraditional,
       focusModeEnabled:
           focusModeEnabled ??
           (mode == NovelReaderMode.paged && this.mode != NovelReaderMode.paged
@@ -609,7 +658,15 @@ class NovelReaderSettings {
   /// 每次读取当前 prefs，因此导入/重置后无需额外 reload 内存副本。
   static Future<NovelReaderSettings> load({
     Future<SharedPreferences>? prefs,
-  }) => _enqueue(() async {
+  }) async {
+    final settings = await _load(prefs);
+    NovelTraditional.instance.enabled = settings.convertToTraditional;
+    return settings;
+  }
+
+  static Future<NovelReaderSettings> _load(
+    Future<SharedPreferences>? prefs,
+  ) => _enqueue(() async {
     final preferences = await (prefs ?? SharedPreferences.getInstance());
     try {
       final raw = preferences.get(storageKey);
@@ -634,12 +691,15 @@ class NovelReaderSettings {
     }
   });
 
-  Future<void> save({Future<SharedPreferences>? prefs}) => _enqueue(() async {
-    final preferences = await (prefs ?? SharedPreferences.getInstance());
-    if (!await preferences.setString(storageKey, jsonEncode(toJson()))) {
-      throw StateError('Novel reader settings persistence failed');
-    }
-  });
+  Future<void> save({Future<SharedPreferences>? prefs}) {
+    NovelTraditional.instance.enabled = convertToTraditional;
+    return _enqueue(() async {
+      final preferences = await (prefs ?? SharedPreferences.getInstance());
+      if (!await preferences.setString(storageKey, jsonEncode(toJson()))) {
+        throw StateError('Novel reader settings persistence failed');
+      }
+    });
+  }
 
   // 快速拖动字号滑块时，慢写入不能在较新设置之后才落盘。
   static Future<T> _enqueue<T>(Future<T> Function() action) {
@@ -679,11 +739,14 @@ class NovelReaderSettings {
       listEquals(_customThemes, other._customThemes) &&
       keepScreenOn == other.keepScreenOn &&
       mode == other.mode &&
+      pageDirection == other.pageDirection &&
+      verticalText == other.verticalText &&
       realisticPageTurn == other.realisticPageTurn &&
       instantPageTurn == other.instantPageTurn &&
       volumeKey == other.volumeKey &&
       epubOriginalLayout == other.epubOriginalLayout &&
       ignoreBlankParagraphs == other.ignoreBlankParagraphs &&
+      convertToTraditional == other.convertToTraditional &&
       focusModeEnabled == other.focusModeEnabled &&
       focusKeepStatusVisible == other.focusKeepStatusVisible &&
       dialogueEnabled == other.dialogueEnabled &&
@@ -721,6 +784,9 @@ class NovelReaderSettings {
       lightDialogueStyle,
       darkDialogueStyle,
       epubOriginalLayout,
+      convertToTraditional,
+      pageDirection,
+      verticalText,
     ),
   );
 }

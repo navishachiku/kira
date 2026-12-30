@@ -51,8 +51,10 @@ Do **not** "fix" this by giving `MainActivity` a LAUNCHER intent-filter: that ad
 ### 工具链与原生启动
 
 - 正式版手动续发仍从不可变标签构建应用；仅从 workflow 提交单独读取 `scripts/ios_simulator.py`，不覆盖应用快照。产物附带应用与模拟器脚本各自的提交 SHA，启动烟测照常执行。
-- Flutter 以 `.flutter-version` 为准；独立 Actions 使用 macOS 15 与 Xcode 26.3。Windows 只能跑 Dart/Widget 与脚本测试，不能代替 Xcode 编译或 iPhone 验收。
-- 最低 iOS **14.0**，统一于 `ios/Podfile`、Runner/RunnerTests 和 Project 的三种配置。锁定的 `file_picker_darwin` 要求 14，不通过降低插件声明绕过。
+- Flutter 以 `.flutter-version` 为准；独立 Actions 使用 `xcode-27` Runner 与 Xcode 27.2（iOS 27.2 SDK，iPhone Duo 适配所需）。Windows 只能跑 Dart/Widget 与脚本测试，不能代替 Xcode 编译或 iPhone 验收。
+- `ios/Runner/DuoDisplayChannel.swift` 使用 iOS 27.1 SDK 的铰链与保留区 API，编译需 Xcode 27.1 或更新版本；运行时用 `#available` 判断，旧系统不受影响。
+- iPhone Duo 截图验收：`duo-build.yml` 的 `duo-screenshots` 任务构建 `integration_test/duo_capture_app.dart`（离线示例数据，不进发布产物），由 `scripts/duo_capture.sh` 折叠模拟器、核对应用收到的几何并逐姿态截图。本地 Linux 可加 `--dart-define=DUO_PREVIEW=true` 用模拟几何预览版面，但不能代替模拟器结果。
+- 最低 iOS **15.0**，统一于 `ios/Podfile`、Runner/RunnerTests 和 Project 的三种配置。Xcode 27 不再支持低于 15 的部署目标，`ios/Podfile` 的 `post_install` 会把声明更低版本的 Pod 抬到 15.0。
 - 项目在 `pubspec.yaml` 的 `flutter.config` 关闭 SwiftPM，使用 CocoaPods；Debug/Release/Profile 各自引用对应 Pods xcconfig，再引用 Generated 配置。首次 macOS 构建生成 `ios/Podfile.lock` 并保存为诊断 artifact；将真实生成的锁纳入版本控制后，后续构建按 deployment 模式检查，不在 Windows 伪造锁文件。
 - 保留 `ios/Runner/AppDelegate.swift` 的 `FlutterImplicitEngineDelegate` 与 `ios/Runner/SceneDelegate.swift` 的 UIScene 集成，插件在隐式引擎初始化时注册。`flutter_foreground_task` 即使仅 Android 在 Dart 使用，也会注册 iOS 原生插件：其 BGTask 早注册必须在真正 `application(_:didFinishLaunchingWithOptions:)` 返回之前执行；与 plist 的 permitted identifier 和 `fetch` 配置一起维护。这不代表 iOS 支持持续后台下载。
 - Bundle ID 为 `io.github.caolib.kira`。主图标与备用图标都需编译入包，发布 PNG 不带 alpha。`app_icon` 通道校验索引、平台切换能力与 UIKit 错误，不手改生成插件注册器。
@@ -77,7 +79,7 @@ Do **not** "fix" this by giving `MainActivity` a LAUNCHER intent-filter: that ad
 - EPUB 原书排版需在 Android 和 iOS 实际 WebView 上验收：断网打开本地 CSS、字体和图片，检查固定页横竖屏适配、RTL 翻页与缩放拖动、混合卷在 Kira 与原书视图之间双向切页、目录跳转以及按页或按段续读。Dart 侧的 WebView 接口模拟不验证系统 WebView 的渲染与手势。
 - iOS 保留检查更新、更新卡片、红点、检查频率与镜像设置：稳定版读取最新正式版的 `release.json`，缺失或协议不可解析时才回退 GitHub `releases/latest`；beta 检查固定 `ios-build`（`releases/tags/ios-build`）。更新判断与卡片列表仅接受 `.ipa`，排除 APK 和校验文件，并提供手动下载；不显示自动下载并安装的「更新」按钮，下载后自行重签安装。Android beta 仍检查 `CI`，自动安装行为不变。
 
-首轮交付前至少检查 Actions 默认测试路径；重签后依次验收：冷启动和离线重启、COPY/WebView 登录、首次照片允许/拒绝与 WebP 保存、iPad 分享、图标切换、漫画/小说下载暂停续传、阅读位置恢复和 `kira://open/comic/...` 深链。模拟器新系统的通过不能代替 iOS 14 真机验证。
+首轮交付前至少检查 Actions 默认测试路径；重签后依次验收：冷启动和离线重启、COPY/WebView 登录、首次照片允许/拒绝与 WebP 保存、iPad 分享、图标切换、漫画/小说下载暂停续传、阅读位置恢复和 `kira://open/comic/...` 深链。模拟器新系统的通过不能代替 iOS 15 真机验证。
 
 ## Linux（实验性）
 

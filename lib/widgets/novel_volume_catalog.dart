@@ -18,6 +18,7 @@ import '../theme/app_spacing.dart';
 import '../utils/adaptive_motion.dart';
 import '../utils/app_logger.dart';
 import '../utils/novel_chapter_display.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/toast.dart';
 import 'chapter_list_action_style.dart';
 import 'error_retry_view.dart';

@@ -25,8 +25,12 @@ import 'package:kira/providers/novel_providers.dart';
 import 'package:kira/repositories/epub_library.dart';
 import 'package:kira/repositories/novel_repository.dart';
 import 'package:kira/theme/novel_reader_theme.dart';
+import 'package:kira/utils/chinese_converter.dart';
+import 'package:kira/utils/duo_display.dart';
 import 'package:kira/utils/novel_bookmark_store.dart';
 import 'package:kira/utils/novel_reading_store.dart';
+import 'package:kira/utils/novel_traditional.dart';
+import 'package:kira/widgets/duo_display_scope.dart';
 import 'package:kira/widgets/novel_page_curl.dart';
 import 'package:kira/widgets/reader_status_overlay.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -414,6 +418,7 @@ Future<void> _mount(
   bool settle = true,
   EpubNovelReaderSource? source,
   bool resume = false,
+  ValueNotifier<DuoDisplay>? duo,
 }) async {
   await _seedSettings(
     tester,
@@ -431,13 +436,19 @@ Future<void> _mount(
         novelApiProvider.overrideWithValue(_Api()),
       ],
       child: wrapWithApp(
-        NovelReaderPage(
-          pathWord: book,
-          volumeId: volume,
-          source: source,
-          resume: resume,
+        DuoPageFrame(
+          showBack: false,
+          child: NovelReaderPage(
+            pathWord: book,
+            volumeId: volume,
+            source: source,
+            resume: resume,
+          ),
         ),
         wrapInScaffold: false,
+        builder: duo == null
+            ? null
+            : (context, child) => DuoDisplayRoot(display: duo, child: child!),
       ),
     ),
   );
@@ -714,6 +725,89 @@ void main() {
         await _remove(tester);
       },
     );
+  }
+
+  for (final paged in [true, false]) {
+    testWidgets('iPhone Duo 书本姿态正文只排在折痕左侧（paged=$paged）', (tester) async {
+      const fold = Rect.fromLTWH(455.5, 0, 40, 669);
+      const open = DuoDisplay(viewSize: Size(951, 669), foldBounds: fold);
+      const book = DuoDisplay(
+        viewSize: Size(951, 669),
+        foldBounds: fold,
+        halfOpened: true,
+      );
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = open.viewSize;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(open);
+      addTearDown(duo.dispose);
+      await _mount(
+        tester,
+        repository: repository,
+        store: store,
+        paged: paged,
+        duo: duo,
+      );
+      EdgeInsets padding() => paged
+          ? tester
+                .widget<NovelReaderPageView>(find.byType(NovelReaderPageView))
+                .contentPadding
+          : tester
+                .widget<NovelReaderViewport>(find.byType(NovelReaderViewport))
+                .contentPadding;
+      expect(padding().right, 0);
+
+      duo.value = book;
+      await _settle(tester);
+      expect(padding().right, 951 - fold.left);
+      expect(tester.takeException(), isNull);
+
+      duo.value = open;
+      await _settle(tester);
+      expect(padding().right, 0);
+    });
+  }
+
+  for (final onLeft in [true, false]) {
+    testWidgets('iPhone Duo 分屏时小说工具栏图标在外侧竖排（左侧=$onLeft）', (tester) async {
+      const size = Size(469, 669);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      final duo = ValueNotifier(
+        DuoDisplay(
+          viewSize: size,
+          barEdge: onLeft ? DuoBarEdge.left : DuoBarEdge.right,
+          foldBounds: Rect.fromLTWH(onLeft ? 455.5 : 0, 0, 13.5, 669),
+          halfOpened: true,
+        ),
+      );
+      addTearDown(duo.dispose);
+      await _mount(tester, repository: repository, store: store, duo: duo);
+      final view = find.byType(NovelReaderPageView);
+      expect(tester.getSize(view).width, 469 - 84);
+      expect(tester.widget<NovelReaderPageView>(view).contentPadding.right, 0);
+      final back = find.byKey(const ValueKey('novel-reader-back'));
+      expect(back, findsNothing);
+
+      await tester.tapAt(tester.getCenter(view));
+      await _settle(tester);
+      final column = onLeft
+          ? const Rect.fromLTRB(0, 0, 84, 669)
+          : const Rect.fromLTRB(385, 0, 469, 669);
+      final bookmark = find.byKey(const ValueKey('novel-reader-bookmark'));
+      for (final button in [back, bookmark]) {
+        expect(button.hitTestable(), findsOneWidget);
+        expect(column.contains(tester.getCenter(button)), isTrue);
+      }
+      expect(
+        tester.getCenter(bookmark).dy,
+        greaterThan(tester.getCenter(back).dy),
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('mixed EPUB follows chapter end and bookmarks a fixed page', (
@@ -1282,6 +1376,85 @@ void main() {
         },
       );
     }
+  }
+
+  for (final paged in [false, true]) {
+    testWidgets('简体转繁体可即时切换，位置不变且进度保存原文（paged=$paged）', (tester) async {
+      ChineseConverter.instance = ChineseConverter.parse(
+        File('assets/opencc/s2tw.txt').readAsStringSync(),
+      );
+      addTearDown(() {
+        NovelTraditional.instance.enabled = false;
+        ChineseConverter.instance = null;
+      });
+      final base = _volume(
+        entryTexts: [
+          for (var entry = 0; entry < 3; entry++)
+            [for (var i = 0; i < 60; i++) '头发$entry-$i后来'],
+        ],
+      );
+      final entries = [
+        for (final entry in base.entries)
+          NovelReaderEntry(
+            entryIndex: entry.entryIndex,
+            entry: NovelContentEntry(
+              name: '第${entry.entryIndex}章 开始',
+              contentType: 1,
+            ),
+            paragraphs: entry.paragraphs,
+          ),
+      ];
+      repository = _Repository({
+        'v1': NovelVolumeContent(detail: base.detail, entries: entries),
+      });
+      await _mount(tester, repository: repository, store: store, paged: paged);
+      await _slideTo(tester, 100);
+      NovelReaderLocation location() => paged
+          ? _pagedLocation(tester)
+          : tester
+                .state<NovelReaderViewportState>(
+                  find.byType(NovelReaderViewport),
+                )
+                .currentLocation!;
+      final before = location();
+      expect(find.textContaining('头发1-', findRichText: true), findsWidgets);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _dismissSheet(tester);
+      expect(find.textContaining('头发', findRichText: true), findsNothing);
+      expect(find.textContaining('頭髮1-', findRichText: true), findsWidgets);
+      expect(find.textContaining('第1章 開始'), findsWidgets);
+      expect(location().itemIndex, before.itemIndex);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _dismissSheet(tester);
+      expect(find.textContaining('頭髮', findRichText: true), findsNothing);
+      expect(location().itemIndex, before.itemIndex);
+
+      await _openSettings(tester);
+      await _tapSheetSwitch(tester, 'novel-convert-traditional');
+      await _remove(tester);
+      expect(store.writes, isNotEmpty);
+      expect(store.writes.last.chapterName, '第1章 开始');
+
+      // 重新打开时直接以繁体显示，仍停在原处。
+      await _mount(
+        tester,
+        repository: repository,
+        store: store,
+        resume: true,
+        settings: NovelReaderSettings(
+          mode: paged ? NovelReaderMode.paged : NovelReaderMode.scroll,
+          convertToTraditional: true,
+        ),
+      );
+      expect(find.textContaining('頭髮1-', findRichText: true), findsWidgets);
+      expect(find.textContaining('头发', findRichText: true), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _remove(tester);
+    });
   }
 
   testWidgets('switching scroll to paged keeps the reading position', (

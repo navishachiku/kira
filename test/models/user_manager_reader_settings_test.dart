@@ -116,6 +116,16 @@ void main() {
     writeStore: user.reader.setInstantPageTurn,
   );
   testSharedSetting(
+    key: 'reader_realistic_page_turn',
+    initial: false,
+    changed: true,
+    readFacade: () => user.readerRealisticPageTurn,
+    readStore: () => user.reader.realisticPageTurn,
+    writeFacade: user.setReaderRealisticPageTurn,
+    writeStore: user.reader.setRealisticPageTurn,
+    skipsSameValue: true,
+  );
+  testSharedSetting(
     key: 'reader_page_rtl',
     initial: false,
     changed: true,
@@ -141,6 +151,16 @@ void main() {
     readStore: () => user.reader.doublePage,
     writeFacade: user.setReaderDoublePage,
     writeStore: user.reader.setDoublePage,
+    skipsSameValue: true,
+  );
+  testSharedSetting(
+    key: 'reader_adaptive_page',
+    initial: false,
+    changed: true,
+    readFacade: () => user.readerAdaptivePage,
+    readStore: () => user.reader.adaptivePage,
+    writeFacade: user.setReaderAdaptivePage,
+    writeStore: user.reader.setAdaptivePage,
     skipsSameValue: true,
   );
   testSharedSetting(

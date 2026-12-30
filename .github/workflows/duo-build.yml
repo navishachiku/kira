@@ -1,0 +1,410 @@
+name: iPhone Duo branch iOS build
+
+# 分支每次推送自动构建未签名 IPA，发布到 ios-build 预发布；只在 iphone-duo-xcode27 分支存在。
+
+on:
+  push:
+    branches:
+      - iphone-duo-xcode27
+
+# 新推送直接取代旧构建：多个构建并存时，各自的重新排队会互相取消并耗尽次数。
+concurrency:
+  group: duo-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  # xcode-27 排队 15 分钟无机器会被 GitHub 取消；仅此情况重新排队，真实构建失败不重试。
+  queue-check-1:
+    needs: build-ios
+    if: ${{ !cancelled() && needs.build-ios.result != 'success' && needs.build-ios.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios /"
+        run: &queue-check |
+          set -euo pipefail
+          retry=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '
+            [.jobs[] | select(.name | startswith(env.PREFIX))
+              | select(.conclusion != "success" and .conclusion != "skipped")]
+            | length > 0 and all(.[]; .conclusion == "cancelled" and (.steps | length) == 0)')
+          echo "retry=$retry" | tee -a "$GITHUB_OUTPUT"
+
+  build-ios-2:
+    needs: queue-check-1
+    if: ${{ !cancelled() && needs.queue-check-1.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-2:
+    needs: build-ios-2
+    if: ${{ !cancelled() && needs.build-ios-2.result != 'success' && needs.build-ios-2.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-2 /"
+        run: *queue-check
+
+  build-ios-3:
+    needs: queue-check-2
+    if: ${{ !cancelled() && needs.queue-check-2.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-3:
+    needs: build-ios-3
+    if: ${{ !cancelled() && needs.build-ios-3.result != 'success' && needs.build-ios-3.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-3 /"
+        run: *queue-check
+
+  build-ios-4:
+    needs: queue-check-3
+    if: ${{ !cancelled() && needs.queue-check-3.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-4:
+    needs: build-ios-4
+    if: ${{ !cancelled() && needs.build-ios-4.result != 'success' && needs.build-ios-4.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-4 /"
+        run: *queue-check
+
+  build-ios-5:
+    needs: queue-check-4
+    if: ${{ !cancelled() && needs.queue-check-4.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-5:
+    needs: build-ios-5
+    if: ${{ !cancelled() && needs.build-ios-5.result != 'success' && needs.build-ios-5.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-5 /"
+        run: *queue-check
+
+  build-ios-6:
+    needs: queue-check-5
+    if: ${{ !cancelled() && needs.queue-check-5.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-6:
+    needs: build-ios-6
+    if: ${{ !cancelled() && needs.build-ios-6.result != 'success' && needs.build-ios-6.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-6 /"
+        run: *queue-check
+
+  build-ios-7:
+    needs: queue-check-6
+    if: ${{ !cancelled() && needs.queue-check-6.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-7:
+    needs: build-ios-7
+    if: ${{ !cancelled() && needs.build-ios-7.result != 'success' && needs.build-ios-7.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-7 /"
+        run: *queue-check
+
+  build-ios-8:
+    needs: queue-check-7
+    if: ${{ !cancelled() && needs.queue-check-7.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-8:
+    needs: build-ios-8
+    if: ${{ !cancelled() && needs.build-ios-8.result != 'success' && needs.build-ios-8.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-8 /"
+        run: *queue-check
+
+  build-ios-9:
+    needs: queue-check-8
+    if: ${{ !cancelled() && needs.queue-check-8.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-9:
+    needs: build-ios-9
+    if: ${{ !cancelled() && needs.build-ios-9.result != 'success' && needs.build-ios-9.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-9 /"
+        run: *queue-check
+
+  build-ios-10:
+    needs: queue-check-9
+    if: ${{ !cancelled() && needs.queue-check-9.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-10:
+    needs: build-ios-10
+    if: ${{ !cancelled() && needs.build-ios-10.result != 'success' && needs.build-ios-10.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-10 /"
+        run: *queue-check
+
+  build-ios-11:
+    needs: queue-check-10
+    if: ${{ !cancelled() && needs.queue-check-10.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  queue-check-11:
+    needs: build-ios-11
+    if: ${{ !cancelled() && needs.build-ios-11.result != 'success' && needs.build-ios-11.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: "build-ios-11 /"
+        run: *queue-check
+
+  build-ios-12:
+    needs: queue-check-11
+    if: ${{ !cancelled() && needs.queue-check-11.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-ios.yml
+    permissions:
+      contents: write
+    with:
+      source_ref: ${{ github.sha }}
+      note: "iPhone Duo 分支构建"
+    secrets:
+      COPY_AUTH_KEY: ${{ secrets.COPY_AUTH_KEY }}
+
+  duo-screenshots:
+    name: iPhone Duo simulator screenshots
+    # xcode-27 机器紧缺：先让 IPA 用，截图排在后面。
+    needs: [build-ios, build-ios-2, build-ios-3, build-ios-4, build-ios-5, build-ios-6, build-ios-7, build-ios-8, build-ios-9, build-ios-10, build-ios-11, build-ios-12]
+    if: ${{ !cancelled() && contains(needs.*.result, 'success') }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Set up Flutter and locked dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build the simulator capture app
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --debug --no-pub --target integration_test/duo_capture_app.dart
+          test -d build/ios/iphonesimulator/Runner.app
+
+      # simctl 没有折叠命令；固定到审阅过的提交（v0.4.1）。
+      - name: Boot an iPhone Duo simulator
+        uses: artemnovichkov/hinge@ca8e26191a085807999f11224f4a858e8791bcac
+
+      - name: Capture every pose
+        timeout-minutes: 20
+        run: scripts/duo_capture.sh build/ios/iphonesimulator/Runner.app artifacts/duo
+
+      - name: Collect simulator diagnostics
+        if: ${{ failure() }}
+        run: |
+          mkdir -p artifacts/duo
+          xcrun simctl spawn "$HINGE_DEVICE" log show --last 10m --style compact \
+            --predicate 'process == "Runner"' | tail -n 300 | tee artifacts/duo/runner.log
+
+      - name: Print thumbnails into the job log
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p "$RUNNER_TEMP/thumbs"
+          for png in artifacts/duo/*.png; do
+            name=$(basename "$png" .png)
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$png" --out "$RUNNER_TEMP/thumbs/$name.jpg" > /dev/null
+            printf 'DUO_SHOT %s %s\n' "$name" "$(base64 < "$RUNNER_TEMP/thumbs/$name.jpg" | tr -d '\n')"
+          done
+
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: iphone-duo-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/duo/
+          retention-days: 30
+          if-no-files-found: warn

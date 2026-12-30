@@ -169,13 +169,13 @@ extension _NovelReaderContinuousPart on _NovelReaderPageState {
     try {
       final content = await _stackContent(next, refresh: force);
       if (!_active(session) || request != _request) return;
-      await _prepareDialogueContent(content);
+      final entries = await _prepareEntries(content);
       if (!_active(session) || request != _request) return;
       final volume = NovelReaderVolumeDocument(
         volumeId: next,
         volumeName: content.detail.volume.name,
         document: NovelReaderDocument(
-          content.entries,
+          entries,
           ignoreBlankParagraphs: _settings.ignoreBlankParagraphs,
         ),
       );
@@ -285,13 +285,13 @@ extension _NovelReaderContinuousPart on _NovelReaderPageState {
     try {
       final content = await _stackContent(previous, refresh: force);
       if (!_active(session) || request != _request) return;
-      await _prepareDialogueContent(content);
+      final entries = await _prepareEntries(content);
       if (!_active(session) || request != _request) return;
       final volume = NovelReaderVolumeDocument(
         volumeId: previous,
         volumeName: content.detail.volume.name,
         document: NovelReaderDocument(
-          content.entries,
+          entries,
           ignoreBlankParagraphs: _settings.ignoreBlankParagraphs,
         ),
       );

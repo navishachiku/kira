@@ -23,7 +23,7 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      book.name,
+                      context.novelText(book.name),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: tt.titleMedium?.copyWith(
@@ -42,7 +42,7 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
                           for (final author in authors)
                             InfoChip(
                               icon: Icons.person_outline,
-                              label: author.name,
+                              label: context.novelText(author.name),
                               color: cs.primaryContainer,
                               textColor: cs.onPrimaryContainer,
                               onTap: author.pathWord.trim().isEmpty
@@ -69,7 +69,7 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
                           for (final theme in book.themes)
                             InfoChip(
                               icon: Icons.label_outline,
-                              label: theme.name,
+                              label: context.novelText(theme.name),
                               color: cs.tertiaryContainer,
                               textColor: cs.onTertiaryContainer,
                               onTap: theme.pathWord.trim().isEmpty
@@ -101,7 +101,7 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
                       const SizedBox(height: AppSpacing.xs),
                       _buildMetaRow(
                         Icons.menu_book_outlined,
-                        name,
+                        context.novelText(name),
                         tt,
                         cs.onSurfaceVariant,
                       ),
@@ -122,7 +122,9 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
               final expanded =
                   _briefExpanded ||
                   comicDetailUsesTwoPane(MediaQuery.sizeOf(context));
-              final brief = book.brief.isEmpty ? l10n.novelNoBrief : book.brief;
+              final brief = book.brief.isEmpty
+                  ? l10n.novelNoBrief
+                  : context.novelText(book.brief);
               return GestureDetector(
                 onTap: _toggleBriefExpanded,
                 child: Text(
@@ -247,7 +249,10 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
                       horizontal: AppSpacing.sm,
                     ),
                     child: Text(
-                      l10n.selectedCount(_selectedDownloadVolumes.length, '卷'),
+                      l10n.selectedCount(
+                        _selectedDownloadVolumes.length,
+                        l10n.novelVolumeUnit,
+                      ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -357,7 +362,7 @@ extension _NovelDetailSliversPart on _NovelDetailPageState {
     NovelVolumeCatalogItem item,
   ) => ChapterCard(
     key: ValueKey('novel-volume-${volume.id}'),
-    name: item.name,
+    name: context.novelText(item.name),
     subtitle: item.subtitle,
     isSelected: item.isSelected,
     isLastRead:

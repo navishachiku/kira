@@ -21,6 +21,7 @@ import '../theme/app_typography.dart';
 import '../utils/adaptive_motion.dart';
 import '../utils/app_logger.dart';
 import '../utils/cover_brightness_filter.dart';
+import '../utils/duo_display.dart';
 import '../utils/network_error.dart';
 import '../utils/settings_rebuild_guard.dart';
 import '../utils/time_format.dart';
@@ -31,7 +32,9 @@ import '../widgets/comic_card_surface.dart';
 import '../widgets/comic_hero_tags.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/crossfade_carousel.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/fold_aware_grid.dart';
 import '../widgets/section_header.dart';
 
 part 'home/home_banner.dart';
@@ -286,7 +289,13 @@ class _HomePageState extends ConsumerState<HomePage>
 
     final slivers = <Widget>[
       SliverToBoxAdapter(
-        child: SizedBox(height: MediaQuery.of(context).padding.top),
+        // iPhone Duo 竖排状态栏时顶部没有安全区，留出基础间距。
+        child: SizedBox(
+          height: math.max(
+            MediaQuery.of(context).padding.top,
+            DuoDisplayScope.of(context) == DuoDisplay.none ? 0 : AppSpacing.sm,
+          ),
+        ),
       ),
       if (_refreshing)
         const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
@@ -340,20 +349,27 @@ class _HomePageState extends ConsumerState<HomePage>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) {
-                final halfWidth =
-                    (constraints.crossAxisExtent - _mangaHomeCardSpacing) / 2;
+                // 书本姿态下以折痕为界分栏，平时均分。
+                final fold = DuoDisplayScope.of(context).verticalFold;
+                final gap = fold?.width ?? _mangaHomeCardSpacing;
+                final leftWidth = fold == null
+                    ? (constraints.crossAxisExtent - gap) / 2
+                    : fold.left - hp;
+                final rightWidth =
+                    constraints.crossAxisExtent - gap - leftWidth;
                 return SliverToBoxAdapter(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
+                      SizedBox(
+                        width: leftWidth,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // 宽屏下 banner 与推荐同栏同宽（半栏 16:9），不再整行居中。
                             if (bannerCarousel != null) ...[
                               _PaneScope(
-                                width: halfWidth,
+                                width: leftWidth,
                                 child: bannerCarousel,
                               ),
                               const SizedBox(height: 12),
@@ -366,7 +382,7 @@ class _HomePageState extends ConsumerState<HomePage>
                             ),
                             const SizedBox(height: 6),
                             _PaneScope(
-                              width: halfWidth,
+                              width: leftWidth,
                               child: _MangaHorizontalList(
                                 items: home.recommendations,
                                 onTap: _openComic,
@@ -377,8 +393,9 @@ class _HomePageState extends ConsumerState<HomePage>
                           ],
                         ),
                       ),
-                      const SizedBox(width: _mangaHomeCardSpacing),
-                      Expanded(
+                      SizedBox(width: gap),
+                      SizedBox(
+                        width: rightWidth,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -390,7 +407,7 @@ class _HomePageState extends ConsumerState<HomePage>
                             ),
                             const SizedBox(height: 6),
                             _PaneScope(
-                              width: halfWidth,
+                              width: rightWidth,
                               child: _RankingPaneGrid(
                                 items: _rankingPreview,
                                 onTap: _openComic,
@@ -459,7 +476,9 @@ class _HomePageState extends ConsumerState<HomePage>
                       onTap: () => _openComic(comic, heroTagBase),
                     );
                   }, childCount: rankingPreview.length),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: foldAwareGridDelegate(
+                    context,
+                    leadingInset: hp,
                     maxCrossAxisExtent: cardExtent,
                     childAspectRatio: _mangaHomeCardAspectRatio,
                     mainAxisSpacing: _mangaHomeCardSpacing,
@@ -487,18 +506,29 @@ class _HomePageState extends ConsumerState<HomePage>
   /// 右下角切换 hot / copy 首页数据源的悬浮按钮，图标旁显示当前数据源
   Widget _buildSourceFab() {
     final isCopy = _isCopySource;
-    return FloatingActionButton.extended(
-      heroTag: 'home-source-switch',
-      tooltip: isCopy
-          ? AppLocalizations.of(context)!.switchToHotHome
-          : AppLocalizations.of(context)!.switchToCopyHome,
-      onPressed: () => _user.setMangaHomeSource(isCopy ? 'hot' : 'copy'),
-      icon: const Icon(Icons.swap_horiz, size: 20),
-      label: Text(
-        isCopy
-            ? AppLocalizations.of(context)!.homeSourceCopy
-            : AppLocalizations.of(context)!.homeSourceHot,
-        style: AppTypography.fabLabel(Theme.of(context).textTheme),
+    final l10n = AppLocalizations.of(context)!;
+    const heroTag = 'home-source-switch';
+    const icon = Icon(Icons.swap_horiz, size: 20);
+    final tooltip = isCopy ? l10n.switchToHotHome : l10n.switchToCopyHome;
+    final label = isCopy ? l10n.homeSourceCopy : l10n.homeSourceHot;
+    void onPressed() => _user.setMangaHomeSource(isCopy ? 'hot' : 'copy');
+    return DuoSideFloating(
+      child: DuoFloatingLabel(
+        heroTag: heroTag,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+        extended: FloatingActionButton.extended(
+          heroTag: heroTag,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: icon,
+          label: Text(
+            label,
+            style: AppTypography.fabLabel(Theme.of(context).textTheme),
+          ),
+        ),
       ),
     );
   }

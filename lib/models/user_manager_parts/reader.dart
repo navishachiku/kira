@@ -15,8 +15,14 @@ extension UserManagerReaderPart on UserManager {
   Future<void> setReaderInstantPageTurn(bool enabled) =>
       reader.setInstantPageTurn(enabled);
 
+  Future<void> setReaderRealisticPageTurn(bool enabled) =>
+      reader.setRealisticPageTurn(enabled);
+
   Future<void> setReaderDoublePage(bool enabled) =>
       reader.setDoublePage(enabled);
+
+  Future<void> setReaderAdaptivePage(bool enabled) =>
+      reader.setAdaptivePage(enabled);
 
   Future<void> setReaderDoublePageCoverAlone(bool enabled) =>
       reader.setDoublePageCoverAlone(enabled);

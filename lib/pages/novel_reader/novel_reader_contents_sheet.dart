@@ -14,6 +14,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/novel_chapter_display.dart';
+import '../../utils/novel_traditional.dart';
 import '../../widgets/error_retry_view.dart';
 import '../../widgets/select_tile.dart';
 import 'novel_reader_illustrations.dart';
@@ -204,7 +205,7 @@ class _NovelReaderContentsSheetState extends State<NovelReaderContentsSheet> {
                 menuMaxCharacters: 8,
                 items: [
                   for (final choice in choices.entries)
-                    SelectItem(choice.key, choice.value),
+                    SelectItem(choice.key, context.novelText(choice.value)),
                 ],
                 onChanged: (id) {
                   if (id != _selected) unawaited(_loadDetail(id));
@@ -284,7 +285,8 @@ class _NovelReaderContentsSheetState extends State<NovelReaderContentsSheet> {
                                       context: context,
                                       useSafeArea: false,
                                       builder: (_) => NovelReaderIllustrations(
-                                        volumeName: detail!.volume.name,
+                                        volumeName: NovelTraditional.instance
+                                            .text(detail!.volume.name),
                                         illustrations: illustrations,
                                         loadBytes: (url) =>
                                             _source.loadImageBytes(
@@ -328,9 +330,11 @@ class _NovelReaderContentsSheetState extends State<NovelReaderContentsSheet> {
                             title: Text(
                               entry.name.isEmpty
                                   ? l10n.novelReaderUnnamedChapter(index + 1)
-                                  : stripVolumePrefix(
-                                      entry.name,
-                                      detail?.volume.name ?? '',
+                                  : context.novelText(
+                                      stripVolumePrefix(
+                                        entry.name,
+                                        detail?.volume.name ?? '',
+                                      ),
                                     ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

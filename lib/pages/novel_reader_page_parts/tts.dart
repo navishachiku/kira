@@ -30,7 +30,7 @@ extension _NovelReaderTtsPart on _NovelReaderPageState {
         document.itemCount == 0 ||
         itemIndex < 0 ||
         itemIndex >= document.itemCount) {
-      return _accessDetail?.volume.name ?? '';
+      return NovelTraditional.instance.text(_accessDetail?.volume.name ?? '');
     }
     final paragraph = document.paragraphAt(itemIndex);
     final detail = _currentVolumeDetail;
@@ -40,11 +40,11 @@ extension _NovelReaderTtsPart on _NovelReaderPageState {
         entryIndex: paragraph.entry.entryIndex,
         paragraphIndex: paragraph.paragraphIndex,
       );
-      if (chapter.isNotEmpty) return chapter;
+      if (chapter.isNotEmpty) return NovelTraditional.instance.text(chapter);
     }
     return paragraph.entry.name.isNotEmpty
         ? paragraph.entry.name
-        : (_accessDetail?.volume.name ?? '');
+        : NovelTraditional.instance.text(_accessDetail?.volume.name ?? '');
   }
 
   void _onTtsStateChanged() {
@@ -159,7 +159,9 @@ extension _NovelReaderTtsPart on _NovelReaderPageState {
     _ttsFollowing = true;
     _ttsBarHidden = false;
     _setToolbarVisible(false);
-    final bookName = _content?.detail.book.name ?? _fallbackName;
+    final bookName = NovelTraditional.instance.text(
+      _content?.detail.book.name ?? _fallbackName,
+    );
     await controller.start(
       document: document,
       startItemIndex: startItem,
@@ -207,7 +209,9 @@ extension _NovelReaderTtsPart on _NovelReaderPageState {
     if (controller == null) return;
     if (_ttsResumeAfterVolumeLoad && controller.isActive) {
       _ttsResumeAfterVolumeLoad = false;
-      final bookName = _content?.detail.book.name ?? _fallbackName;
+      final bookName = NovelTraditional.instance.text(
+        _content?.detail.book.name ?? _fallbackName,
+      );
       unawaited(
         controller.continueWithDocument(
           document: document,
@@ -227,7 +231,9 @@ extension _NovelReaderTtsPart on _NovelReaderPageState {
     if (controller == null || !controller.isActive) return;
     controller.syncDocument(
       document,
-      bookTitle: _content?.detail.book.name ?? _fallbackName,
+      bookTitle: NovelTraditional.instance.text(
+        _content?.detail.book.name ?? _fallbackName,
+      ),
     );
   }
 

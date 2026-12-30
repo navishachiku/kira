@@ -7,7 +7,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/download_activity_snapshot.dart';
-import '../models/user_manager.dart';
+import 'app_locale.dart';
 import 'app_logger.dart';
 import 'download_manager.dart';
 
@@ -147,7 +147,7 @@ class DownloadForegroundController {
   Future<void> sync() async {
     if (!_supported) return;
     final activity = _activityOf();
-    final l10n = _resolveL10n();
+    final l10n = AppLocale.l10n;
     final title = _titleOf(l10n);
     final channel = _channelNameOf(l10n);
     if (activity.hasRunnableWork) {
@@ -220,7 +220,7 @@ class DownloadForegroundController {
     }
     _lastText = text;
     _lastUpdateAt = clock.now();
-    final title = _titleOf(_resolveL10n());
+    final title = _titleOf(AppLocale.l10n);
     _enqueue(() async {
       if (_serviceWanted && _serviceRunning) {
         await _gateway.update(title: title, text: text);
@@ -263,33 +263,6 @@ class DownloadForegroundController {
         source: 'download_foreground',
       ),
     );
-  }
-
-  AppLocalizations _resolveL10n() {
-    final configured = UserManager().locale;
-    final Locale locale = switch (configured) {
-      'zh' => const Locale('zh'),
-      'zh-Hant' => const Locale.fromSubtags(
-        languageCode: 'zh',
-        scriptCode: 'Hant',
-      ),
-      _ => _systemLocale(),
-    };
-    return lookupAppLocalizations(locale);
-  }
-
-  static Locale _systemLocale() {
-    final system = WidgetsBinding.instance.platformDispatcher.locale;
-    if (system.languageCode == 'zh') {
-      final country = system.countryCode?.toUpperCase();
-      if (system.scriptCode == 'Hant' ||
-          country == 'TW' ||
-          country == 'HK' ||
-          country == 'MO') {
-        return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
-      }
-    }
-    return const Locale('zh');
   }
 }
 

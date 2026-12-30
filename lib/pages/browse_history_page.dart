@@ -29,6 +29,7 @@ import '../utils/cover_brightness_filter.dart';
 import '../utils/network_error.dart';
 import '../utils/novel_chapter_display.dart';
 import '../utils/novel_reading_store.dart';
+import '../utils/novel_traditional.dart';
 import '../utils/reading_history.dart';
 import '../utils/screen_layout.dart';
 import '../utils/time_format.dart';
@@ -36,6 +37,7 @@ import '../utils/toast.dart';
 import '../widgets/app_hero.dart';
 import '../widgets/comic_hero_tags.dart';
 import '../widgets/cover_image.dart';
+import '../widgets/duo_display_scope.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/login_expired_dialog.dart';
@@ -45,9 +47,9 @@ import '../widgets/shimmer_skeleton.dart';
 
 part 'browse_history_page_parts/comic_history_tab.dart';
 part 'browse_history_page_parts/history_cards.dart';
+part 'browse_history_page_parts/local_history_tab.dart';
 part 'browse_history_page_parts/novel_history_body.dart';
 part 'browse_history_page_parts/online_novel_history_tab.dart';
-part 'browse_history_page_parts/local_history_tab.dart';
 
 class BrowseHistoryPage extends ConsumerStatefulWidget {
   final WidgetBuilder loginPageBuilder;
@@ -100,6 +102,7 @@ class _BrowseHistoryPageStateHost extends ConsumerState<BrowseHistoryPage> {
         length: showNovel ? 2 : 1,
         child: Scaffold(
           appBar: AppBar(
+            automaticallyImplyLeading: DuoPageFrame.implyLeading(context),
             title: Text(
               local ? l10n.localReadingHistoryTitle : l10n.browseHistoryTitle,
             ),
