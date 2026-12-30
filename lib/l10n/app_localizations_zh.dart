@@ -977,13 +977,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get networkCopyLoginHost => '拷贝网页';
+  String get networkCopyLoginHost => '拷贝链接';
 
   @override
-  String get networkCopyApiHost => '拷贝节点';
+  String get networkCopyApiHost => '拷贝 API 链接';
 
   @override
-  String get networkHotWebHost => '热辣网页';
+  String get networkHotWebHost => '热辣链接';
 
   @override
   String get networkSystemProxyNotDetected => '系统代理：未检测到';
@@ -2918,6 +2918,75 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String relativeTimeYearsAgo(int years) {
     return '$years年前';
+  }
+
+  @override
+  String get timelineTitle => '更新时间线';
+
+  @override
+  String timelineChapterRange(String first, String last, int count) {
+    return '$first – $last，共 $count 话';
+  }
+
+  @override
+  String timelineDateRange(String start, String end, int days) {
+    return '$start – $end，历经 $days 天';
+  }
+
+  @override
+  String get timelineUnnamed => '未命名章节';
+
+  @override
+  String timelineChapters(int count) {
+    return '$count 话';
+  }
+
+  @override
+  String timelineSinceLatest(int days) {
+    return '已 $days 天未更新';
+  }
+
+  @override
+  String timelineInterval(int days) {
+    return '间隔 $days 天';
+  }
+
+  @override
+  String get timelineUnavailable => '日期暂不可用';
+
+  @override
+  String get timelineNoDates => '当前来源未提供可用日期';
+
+  @override
+  String get timelineUnknown => '日期未知';
+
+  @override
+  String get timelinePageAverage => '本页平均';
+
+  @override
+  String timelineDaysPerChapter(String days) {
+    return '$days 天/话';
+  }
+
+  @override
+  String get timelineIntervalAxis => '更新间隔（天）';
+
+  @override
+  String get timelineUntilNow => '至今';
+
+  @override
+  String timelineExpected(String date, int days) {
+    return '预计下次更新 $date（还有 $days 天）';
+  }
+
+  @override
+  String timelineExpectedToday(String date) {
+    return '预计今天更新（$date）';
+  }
+
+  @override
+  String timelineOverdue(String date, int days) {
+    return '原预计 $date 更新，已过 $days 天';
   }
 
   @override
@@ -5956,13 +6025,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get networkCopyLoginHost => '拷貝網頁';
+  String get networkCopyLoginHost => '拷貝連結';
 
   @override
-  String get networkCopyApiHost => '拷貝節點';
+  String get networkCopyApiHost => '拷貝 API 連結';
 
   @override
-  String get networkHotWebHost => '熱辣網頁';
+  String get networkHotWebHost => '熱辣連結';
 
   @override
   String get networkSystemProxyNotDetected => '系統代理：未檢測到';
@@ -7897,6 +7966,75 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String relativeTimeYearsAgo(int years) {
     return '$years年前';
+  }
+
+  @override
+  String get timelineTitle => '更新時間軸';
+
+  @override
+  String timelineChapterRange(String first, String last, int count) {
+    return '$first – $last，共 $count 話';
+  }
+
+  @override
+  String timelineDateRange(String start, String end, int days) {
+    return '$start – $end，歷經 $days 天';
+  }
+
+  @override
+  String get timelineUnnamed => '未命名章節';
+
+  @override
+  String timelineChapters(int count) {
+    return '$count 話';
+  }
+
+  @override
+  String timelineSinceLatest(int days) {
+    return '已 $days 天未更新';
+  }
+
+  @override
+  String timelineInterval(int days) {
+    return '間隔 $days 天';
+  }
+
+  @override
+  String get timelineUnavailable => '日期暫不可用';
+
+  @override
+  String get timelineNoDates => '目前來源未提供可用日期';
+
+  @override
+  String get timelineUnknown => '日期未知';
+
+  @override
+  String get timelinePageAverage => '本頁平均';
+
+  @override
+  String timelineDaysPerChapter(String days) {
+    return '$days 天/話';
+  }
+
+  @override
+  String get timelineIntervalAxis => '更新間隔（天）';
+
+  @override
+  String get timelineUntilNow => '至今';
+
+  @override
+  String timelineExpected(String date, int days) {
+    return '預計下次更新 $date（還有 $days 天）';
+  }
+
+  @override
+  String timelineExpectedToday(String date) {
+    return '預計今天更新（$date）';
+  }
+
+  @override
+  String timelineOverdue(String date, int days) {
+    return '原預計 $date 更新，已過 $days 天';
   }
 
   @override
