@@ -1,11 +1,11 @@
 name: iPhone Duo branch iOS build
 
-# 分支每次推送自动构建未签名 IPA，发布到 ios-build 预发布；只在 iphone-duo-xcode27 分支存在。
+# 分支每次推送自动构建未签名 IPA，发布到 ios-build 预发布；只在 dev 分支存在。
 
 on:
   push:
     branches:
-      - iphone-duo-xcode27
+      - dev
 
 # 新推送直接取代旧构建：多个构建并存时，各自的重新排队会互相取消并耗尽次数。
 concurrency:

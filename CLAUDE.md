@@ -8,7 +8,7 @@
 - `ref/` 已被 gitignore 排除，仅作接口资料参考；不从中导入代码，不把它作为当前行为的证据。
 - 横向滑切 tab 与 GNav 胶囊导航是产品功能，重构时保留。返回首页/搜索页时键盘不应重新弹出：见 `dismiss_keyboard_observer.dart` 与 `test/routing/main_shell_focus_test.dart`。
 
-## 分支客制（仅 `iphone-duo-xcode27`）
+## 分支客制（仅 `dev`）
 
 @docs/fork-customizations.md
 
